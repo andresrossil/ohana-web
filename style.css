@@ -229,3 +229,25 @@ body:has(.cart-panel[open]) { overflow: hidden; }
 .catalog-search button:disabled { color: var(--muted); opacity: .6; cursor: default; }
 #search-close { min-width: 2.5rem; font-size: 1.25rem; }
 .catalog-empty { padding-block: .6rem 1.5rem; color: var(--muted); font-size: .9rem; }
+
+#account-toggle { cursor: pointer; }
+body:has(.account-panel[open]) { overflow: hidden; }
+.account-panel { width: min(calc(100% - 2rem), 29rem); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); background: var(--cream); color: var(--ink); }
+.account-panel::backdrop { background: rgb(50 38 30 / 34%); }
+.account-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 1.15rem; }
+.account-header h2 { font-size: clamp(1.55rem, 4vw, 2rem); }
+.account-header button { flex: none; }
+.account-body { padding: 1rem 1.15rem; }
+.account-note, .account-status { color: var(--muted); font-size: .85rem; margin-bottom: .75rem; }
+.account-status { color: var(--terracotta); margin-top: .65rem; }
+.account-status:empty { margin: 0; }
+.account-options, .account-form:not([hidden]) { display: grid; gap: .55rem; }
+.account-methods:not([hidden]) { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin-bottom: .7rem; }
+.account-methods button { border: 0; background: transparent; font: inherit; font-size: .85rem; padding: .2rem 0; cursor: pointer; color: var(--ink); }
+.account-methods button[aria-pressed=true] { color: var(--terracotta); text-decoration: underline; text-underline-offset: .25em; }
+.account-form label { display: grid; gap: .2rem; font-size: .87rem; }
+.account-form input:not([type=checkbox]) { min-width: 0; width: 100%; min-height: 2.5rem; border: 1px solid var(--line); background: var(--cream); color: var(--ink); padding: .4rem .55rem; font: inherit; }
+.account-form .account-consent { display: flex; gap: .45rem; align-items: baseline; }
+.account-consent input { accent-color: var(--terracotta); }
+.account-form .account-note { margin: 0; }
+#account-back:not([hidden]) { margin-top: .45rem; }

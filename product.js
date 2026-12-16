@@ -484,3 +484,113 @@ function navigate() {
 window.addEventListener('hashchange', navigate);
 navigate();
 
+
+const accountPanel = document.querySelector('#account-panel');
+const accountHeading = accountPanel.querySelector('h2');
+const accountStatus = accountPanel.querySelector('.account-status');
+const accountMethods = accountPanel.querySelector('.account-methods');
+const checkoutAccount = document.querySelector('#checkout-account');
+const accountViews = [...accountPanel.querySelectorAll('[data-account-view]')];
+const accountTitles = {
+  menu: 'Mi cuenta',
+  email: 'Iniciar sesión',
+  whatsapp: 'Iniciar sesión',
+  register: 'Crear una cuenta',
+  recover: 'Recuperar contraseña',
+  verify: 'Verificar identidad',
+  session: 'Mi cuenta',
+};
+let demoSignedIn = false;
+const demoCode = '123456';
+
+function resetAccountForms() {
+  for (const form of accountPanel.querySelectorAll('form')) {
+    form.reset();
+    for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
+  }
+}
+
+function showAccountView(view, message = '') {
+  resetAccountForms();
+  for (const section of accountViews) section.hidden = section.dataset.accountView !== view;
+  accountMethods.hidden = view !== 'email' && view !== 'whatsapp';
+  for (const button of accountMethods.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.accountNext === view));
+  }
+  accountPanel.querySelector('#account-back').hidden = view === 'menu' || view === 'session';
+  accountHeading.textContent = accountTitles[view];
+  accountStatus.textContent = message;
+  if (accountPanel.open) accountHeading.focus();
+}
+
+function setDemoSession(signedIn, message) {
+  demoSignedIn = signedIn;
+  checkoutAccount.textContent = signedIn ? 'Mi cuenta · Sesión de prueba' : 'Iniciar sesión';
+  showAccountView(signedIn ? 'session' : 'menu', message);
+}
+
+for (const button of document.querySelectorAll('[data-open-account]')) {
+  button.addEventListener('click', () => {
+    if (accountPanel.open) return;
+    const guestView = button === checkoutAccount ? 'email' : 'menu';
+    showAccountView(demoSignedIn ? 'session' : guestView);
+    accountPanel.showModal();
+    accountHeading.focus();
+  });
+}
+
+accountPanel.querySelector('#account-close').addEventListener('click', () => accountPanel.close());
+accountPanel.addEventListener('close', () => {
+  if (accountPanel.open) return;
+  resetAccountForms();
+  accountStatus.textContent = '';
+});
+
+for (const button of accountPanel.querySelectorAll('[data-account-next]')) {
+  button.addEventListener('click', () => showAccountView(button.dataset.accountNext));
+}
+
+for (const form of accountPanel.querySelectorAll('form')) {
+  const action = form.querySelector('[data-account-action]');
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('input', event => {
+    event.target.setCustomValidity('');
+    form.elements.confirmation?.setCustomValidity('');
+  });
+  form.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.target.tagName !== 'INPUT' || event.target.type === 'checkbox') return;
+    event.preventDefault();
+    action.click();
+  });
+  action.addEventListener('click', () => {
+    const fields = form.elements;
+    if (fields.fullName) fields.fullName.setCustomValidity(fields.fullName.value.trim() ? '' : 'Escribe un nombre de prueba.');
+    if (fields.phone) {
+      const phone = fields.phone.value.trim();
+      const length = phone.replace(/\D/g, '').length;
+      fields.phone.setCustomValidity(/^\+?[\d\s()-]+$/.test(phone) && length >= 8 && length <= 15
+        ? '' : 'Escribe un número de WhatsApp válido.');
+    }
+    if (fields.password) {
+      fields.password.setCustomValidity(fields.password.value.trim().length >= 8 ? '' : 'Usa al menos 8 caracteres de prueba.');
+    }
+    if (fields.confirmation) {
+      fields.confirmation.setCustomValidity(fields.confirmation.value === fields.password.value ? '' : 'Las contraseñas deben coincidir.');
+    }
+    if (fields.code) fields.code.setCustomValidity(fields.code.value.trim() === demoCode ? '' : 'Usa el código de prueba que aparece arriba.');
+    if (!form.reportValidity()) return;
+
+    const step = form.dataset.accountView;
+    if (step === 'recover') {
+      showAccountView('menu', 'Recuperación simulada. No se envió ningún correo.');
+    } else if (step === 'whatsapp' || step === 'register') {
+      showAccountView('verify');
+    } else {
+      setDemoSession(true, 'Sesión iniciada en la demostración.');
+    }
+  });
+}
+
+accountPanel.querySelector('[data-account-action=logout]').addEventListener('click', () => {
+  setDemoSession(false, 'Sesión de demostración cerrada.');
+});

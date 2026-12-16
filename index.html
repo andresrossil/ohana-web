@@ -17,7 +17,7 @@
       <nav aria-label="Principal"><a href="#catalogo">Productos</a><a href="#esencia">Nuestra esencia</a><a href="#contacto">Contacto</a></nav>
       <div class="header-tools" aria-label="Herramientas de la tienda">
         <button type="button" id="search-toggle" aria-label="Buscar productos" aria-controls="catalog-search" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button>
-        <button type="button" disabled aria-label="Cuenta pendiente" title="Cuenta pendiente"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2"/></svg></button>
+        <button type="button" id="account-toggle" data-open-account aria-label="Mi cuenta" aria-haspopup="dialog" aria-controls="account-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2"/></svg></button>
         <button type="button" id="cart-toggle" aria-label="Mi carrito" aria-haspopup="dialog" aria-controls="cart-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l1 11H4zM9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="cart-badge" hidden>0</span></button>
       </div>
     </div>
@@ -121,7 +121,7 @@
           <label class="order-wide">Nombre completo<input name="fullName" autocomplete="name" required></label>
           <label>Número de WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
           <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
-          <button type="button" class="order-link order-wide" disabled>Iniciar sesión · Próximamente</button>
+          <button type="button" class="order-link order-wide" id="checkout-account" data-open-account aria-haspopup="dialog" aria-controls="account-panel">Iniciar sesión</button>
         </fieldset>
         <fieldset>
           <legend>Información de entrega</legend>
@@ -224,6 +224,61 @@
       <strong class="cart-line-total"></strong>
     </li>
   </template>
+  <dialog class="account-panel" id="account-panel" aria-labelledby="account-title">
+    <header class="account-header">
+      <h2 id="account-title" tabindex="-1">Mi cuenta</h2>
+      <button type="button" class="cart-close" id="account-close" aria-label="Cerrar Mi cuenta">×</button>
+    </header>
+    <div class="account-body">
+      <p class="account-note">Demostración. Usa datos ficticios.</p>
+      <div data-account-view="menu">
+        <div class="account-options">
+          <button type="button" class="order-primary" data-account-next="email">Iniciar sesión</button>
+          <button type="button" class="order-link" data-account-next="register">Crear una cuenta</button>
+          <button type="button" class="order-link" data-account-next="recover">Recuperar contraseña</button>
+        </div>
+      </div>
+      <div class="account-methods" aria-label="Método de inicio de sesión" hidden>
+        <button type="button" data-account-next="email">Correo y contraseña</button>
+        <button type="button" data-account-next="whatsapp">WhatsApp</button>
+      </div>
+      <form class="account-form" data-account-view="email" hidden autocomplete="off">
+        <label>Correo electrónico<input type="email" name="email" required></label>
+        <label>Contraseña de prueba<input type="password" name="password" autocomplete="new-password" required></label>
+        <button type="button" class="order-primary" data-account-action="email">Iniciar sesión de prueba</button>
+      </form>
+      <form class="account-form" data-account-view="whatsapp" hidden autocomplete="off">
+        <p class="account-note">El envío de códigos por WhatsApp está pendiente de integración.</p>
+        <label>Número de WhatsApp<input type="tel" name="phone" inputmode="tel" required></label>
+        <button type="button" class="order-primary" data-account-action="whatsapp">Preparar código de prueba</button>
+      </form>
+      <form class="account-form" data-account-view="register" hidden autocomplete="off">
+        <label>Nombre completo<input name="fullName" required></label>
+        <label>Número de WhatsApp<input type="tel" name="phone" inputmode="tel" required></label>
+        <label>Correo electrónico<input type="email" name="email" required></label>
+        <label>Contraseña de prueba<input type="password" name="password" autocomplete="new-password" required></label>
+        <label>Confirmar contraseña<input type="password" name="confirmation" autocomplete="new-password" required></label>
+        <label class="account-consent"><input type="checkbox" name="consent" required> Acepto los términos y la política de privacidad de demostración.</label>
+        <p class="account-note">En esta prueba, los datos se usan solo durante la interacción y se descartan al salir del formulario.</p>
+        <button type="button" class="order-primary" data-account-action="register">Continuar a verificación</button>
+      </form>
+      <form class="account-form" data-account-view="recover" hidden autocomplete="off">
+        <label>Correo electrónico<input type="email" name="email" required></label>
+        <button type="button" class="order-primary" data-account-action="recover">Simular recuperación</button>
+      </form>
+      <form class="account-form" data-account-view="verify" hidden autocomplete="off">
+        <p class="account-note">Código ficticio <strong>123456</strong>. No se enviará ningún mensaje.</p>
+        <label>Código de verificación<input name="code" type="text" inputmode="numeric" maxlength="6" required></label>
+        <button type="button" class="order-primary" data-account-action="verify">Verificar código</button>
+      </form>
+      <div data-account-view="session" hidden>
+        <p class="account-note">Sesión de demostración activa.</p>
+        <button type="button" class="order-primary" data-account-action="logout">Cerrar sesión</button>
+      </div>
+      <p class="account-status" role="status" aria-atomic="true"></p>
+      <button type="button" class="order-link" id="account-back" data-account-next="menu" hidden>← Volver a Mi cuenta</button>
+    </div>
+  </dialog>
   <script src="product.js" defer></script>
 </body>
 </html>
