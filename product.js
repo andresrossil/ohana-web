@@ -446,11 +446,21 @@ searchClear.addEventListener('click', () => {
   searchInput.focus();
 });
 document.querySelector('#search-close').addEventListener('click', dismissSearch);
+function selectCategory(category) {
+  selectedCategory = category;
+  for (const option of categoryButtons) {
+    option.setAttribute('aria-pressed', String(option.dataset.categoryFilter === category));
+  }
+  filterCatalog();
+}
+
 for (const button of categoryButtons) {
-  button.addEventListener('click', () => {
-    selectedCategory = button.dataset.categoryFilter;
-    for (const option of categoryButtons) option.setAttribute('aria-pressed', String(option === button));
-    filterCatalog();
+  button.addEventListener('click', () => selectCategory(button.dataset.categoryFilter));
+}
+for (const link of document.querySelectorAll('[data-category-entry]')) {
+  link.addEventListener('click', () => {
+    searchInput.value = '';
+    selectCategory(link.dataset.categoryEntry);
   });
 }
 filterCatalog();

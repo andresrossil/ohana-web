@@ -292,3 +292,13 @@ html { scroll-padding-top: 5.1rem; }
   .hero h1 { margin-inline: auto; font-size: clamp(1.125rem, 5vw, 1.45rem); margin-bottom: .32rem; }
   .hero-link { min-height: 2.25rem; padding-block: .35rem; }
 }
+
+.category-section { padding-block: clamp(1.4rem, 3.4vw, 2.8rem); }
+.category-section h2 { margin: 0 0 clamp(.9rem, 2.5vw, 1.55rem); text-align: center; font-size: clamp(1.6rem, 2.55vw, 2.45rem); }
+.category-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.65rem, 2vw, 1.5rem); list-style: none; padding: 0; margin: 0; }
+.category-grid a { display: grid; gap: .55rem; text-align: center; font: clamp(1rem, 1.6vw, 1.3rem)/1.2 Georgia, serif; text-decoration: none; }
+.category-grid a:hover span { color: var(--terracotta); text-decoration: underline; }
+.category-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+@media (max-width: 700px) {
+  .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .95rem; }
+}
