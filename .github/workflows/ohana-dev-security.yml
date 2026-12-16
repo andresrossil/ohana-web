@@ -1,0 +1,25 @@
+name: OHANA development access checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ohana-dev-security
+  cancel-in-progress: false
+jobs:
+  access-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check synthetic development accounts
+        env:
+          OHANA_DEV_KEY: ${{ secrets.OHANA_DEV_PUBLISHABLE_KEY }}
+          OHANA_DEV_FIXTURES: ${{ secrets.OHANA_DEV_ACCESS_FIXTURES }}
+        run: node scripts/check-dev-access.mjs
+
