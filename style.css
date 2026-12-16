@@ -106,8 +106,8 @@ footer { padding-bottom: 6rem; }
 .quantity-control input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .quantity-control button { cursor: pointer; font-size: 1.1rem; }
 .quantity-control button:disabled { opacity: .45; cursor: default; }
-.detail-form button[type=submit] { width: 100%; min-height: 2.75rem; border: 1px solid var(--line); padding: .55rem .65rem; font: inherit; background: var(--terracotta); color: #fffaf2; cursor: pointer; }
-.detail-form button[type=submit]:disabled { opacity: .55; cursor: default; }
+.detail-form [data-add-to-cart] { width: 100%; min-height: 2.75rem; border: 1px solid var(--line); padding: .55rem .65rem; font: inherit; background: var(--terracotta); color: #fffaf2; cursor: pointer; }
+.detail-form [data-add-to-cart]:disabled { opacity: .55; cursor: default; }
 .detail-form p { color: var(--muted); font-size: .82rem; }
 .detail-form [role=status]:empty { display: none; }
 .detail-sections { margin-top: 1.5rem; border-top: 1px solid var(--line); }

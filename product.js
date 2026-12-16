@@ -107,16 +107,17 @@ function showProduct(product) {
     });
   }
   updateQuantity();
+  const addButton = form.querySelector('[data-add-to-cart]');
   function updateVariant() {
     const variant = product.variants[currentVariant()];
     detail.querySelector('.detail-price').textContent = variant.price === null ? 'Precio por confirmar' : currency.format(variant.price);
     detail.querySelector('[data-ingredients]').textContent = variant.ingredients || pending;
     detail.querySelector('.detail-availability').textContent = variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración';
-    form.querySelector('[type=submit]').disabled = variant.price === null;
+    addButton.disabled = variant.price === null;
   }
   options.addEventListener('change', updateVariant);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+  function addToCart() {
+    if (!form.reportValidity()) return;
     const quantity = quantityInput.valueAsNumber;
     if (!Number.isSafeInteger(quantity) || quantity < 1) return;
     const variantIndex = currentVariant();
@@ -127,6 +128,12 @@ function showProduct(product) {
     demoCart.set(key, updated);
     updateCart();
     openCart();
+  }
+  addButton.addEventListener('click', addToCart);
+  quantityInput.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    addButton.click();
   });
   updateVariant();
 
