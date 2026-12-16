@@ -142,7 +142,7 @@ function showProduct(product) {
     if (!Number.isSafeInteger(updated)) return;
     demoCart.set(key, updated);
     updateCart();
-    showCartNotice(product, product.variants[variantIndex], quantity);
+    openCart();
   }
   addButton.addEventListener('click', addToCart);
   quantityInput.addEventListener('keydown', (event) => {
@@ -228,15 +228,6 @@ function openCart() {
   if (!cartPanel.open) cartPanel.showModal();
 }
 
-const cartNotice = document.querySelector('.cart-notice');
-let noticeTimer;
-function showCartNotice(product, variant, quantity) {
-  const name = product.variants.length > 1 ? product.name + ' · ' + variant.name : product.name;
-  cartNotice.textContent = 'Agregado al carrito: ' + quantity + ' × ' + name;
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { cartNotice.textContent = ''; }, 4000);
-}
-
 cartToggle.addEventListener('click', openCart);
 let startedOutside = false;
 function isOutsideCart(event) {
@@ -279,6 +270,7 @@ const orderForm = checkout.querySelector('form');
 const confirmButton = checkout.querySelector('#confirm-order');
 const shippingRate = 30;
 let hasConfirmation = false;
+let confirmationCustomer = null;
 const departments = [
   'Alta Verapaz', 'Baja Verapaz', 'Chimaltenango', 'Chiquimula', 'El Progreso',
   'Escuintla', 'Guatemala', 'Huehuetenango', 'Izabal', 'Jalapa', 'Jutiapa',
@@ -337,7 +329,10 @@ function renderCheckout() {
   dateField.min = dates.today;
   if (!dateField.value) dateField.value = dates.suggested;
   confirmButton.disabled = !demoCart.size;
-  orderSummary(checkout.querySelector('[data-order-summary]'));
+  const summary = checkout.querySelector('[data-order-summary]');
+  orderSummary(summary);
+  checkout.querySelector('#checkout-visible-total').textContent = summary.querySelector('[data-total]')?.textContent || currency.format(0);
+  renderCheckoutAddresses();
 }
 
 checkout.querySelector('[data-edit-cart]').addEventListener('click', openCart);
@@ -361,20 +356,11 @@ confirmButton.addEventListener('click', () => {
   for (const name of ['fullName', 'municipality', 'address']) {
     fields[name].setCustomValidity(fields[name].value.trim() ? '' : 'Completa este campo.');
   }
-  const phone = fields.phone.value.trim();
-  const digits = phone.replace(/\D/g, '');
-  fields.phone.setCustomValidity(/^\+?[\d\s()-]+$/.test(phone) && digits.length >= 8 && digits.length <= 15
-    ? '' : 'Ingresa un número de WhatsApp válido.');
+  localPhone(fields.phone);
   fields.deliveryDate.min = deliveryDates().today;
   if (!orderForm.reportValidity()) return;
 
-  const address = [
-    fields.address.value.trim(),
-    fields.zone.value.trim() && 'Zona ' + fields.zone.value.trim().replace(/^zona\s+/i, ''),
-    fields.municipality.value.trim(),
-    fields.department.value,
-    fields.instructions.value.trim(),
-  ].filter(Boolean).join(', ');
+  const address = formatAddress(readDelivery(fields));
   const requested = new Date(fields.deliveryDate.value + 'T12:00:00Z');
   const reference = 'DEMO-' + Date.now().toString(36).toUpperCase();
   confirmation.querySelector('[data-reference]').textContent = reference;
@@ -392,6 +378,11 @@ confirmButton.addEventListener('click', () => {
     payment: fields.payment.value,
   });
   hasConfirmation = true;
+  confirmationCustomer = signedInCustomer;
+  document.querySelector('#confirmation-orders').hidden = !confirmationCustomer;
+  checkoutAddressChoice.value = '';
+  checkoutAddressOwner = null;
+  appliedDelivery = null;
   orderForm.reset();
   demoCart.clear();
   updateCart();
@@ -496,6 +487,7 @@ const profileForm = document.querySelector('#account-profile-form');
 const demoCode = '123456';
 let demoSignedIn = false;
 let demoProfile = null;
+let signedInCustomer = null;
 let accountOrders = [];
 let accountReturn = '/';
 let authReturn = null;
@@ -537,17 +529,25 @@ function showAccountView(view, message = '') {
   if (!accountPanel.hidden) accountHeading.focus({ preventScroll: true });
 }
 
-function setDemoSession(profile, message, newCustomer = false) {
-  demoProfile = profile;
-  demoSignedIn = Boolean(profile);
-  accountOrders = demoSignedIn && !newCustomer ? exampleOrders() : [];
-  savedAddresses = [];
-  savedAddressForm.reset();
+function setDemoSession(customer, message) {
+  signedInCustomer = customer;
+  demoProfile = customer?.profile || null;
+  demoSignedIn = Boolean(customer);
+  accountOrders = customer ? customer.orders : [];
+  savedAddresses = customer ? customer.addresses : [];
+  resetAddressEditor();
+  if (confirmationCustomer && confirmationCustomer !== customer) {
+    hasConfirmation = false;
+    confirmationCustomer = null;
+    for (const field of confirmation.querySelectorAll('[data-reference], [data-delivery-address], [data-delivery-date], [data-payment], [data-order-summary]')) field.replaceChildren();
+    if (currentPath() === '/pedido-demo') goTo('/');
+  }
+  document.querySelector('#confirmation-orders').hidden = !confirmationCustomer;
   profileForm.reset();
   accountPanel.querySelector('.saved-addresses').replaceChildren();
   accountPanel.querySelector('.account-orders').replaceChildren();
   const historyDetail = accountPanel.querySelector('[data-account-view=order-detail]');
-  for (const field of historyDetail.querySelectorAll('[data-history-number], [data-history-state], [data-history-purchased], [data-history-delivery], [data-history-address], [data-history-payment], [data-history-summary]')) field.replaceChildren();
+  for (const field of historyDetail.querySelectorAll('[data-history-number], [data-history-state], [data-history-purchased], [data-history-delivery], [data-history-address], [data-history-payment], [data-history-summary], [data-history-tracking]')) field.replaceChildren();
   if (!demoSignedIn) {
     for (const field of accountPanel.querySelectorAll('.account-avatar, [data-profile-greeting], [data-profile-email]')) field.replaceChildren();
   }
@@ -555,6 +555,7 @@ function setDemoSession(profile, message, newCustomer = false) {
   accountMenu.querySelector('[data-menu-guest]').hidden = demoSignedIn;
   accountMenu.querySelector('[data-menu-session]').hidden = !demoSignedIn;
   if (!accountPanel.hidden) renderAccountRoute(currentPath(), message);
+  if (!checkout.hidden) renderCheckoutAddresses();
 }
 
 function closeAccountMenu(restoreFocus = false) {
@@ -682,8 +683,8 @@ for (const button of authDialog.querySelectorAll('[data-password-toggle]')) {
   });
 }
 
-function finishAuth(profile, newCustomer = false) {
-  setDemoSession(profile, 'Sesión de demostración iniciada.', newCustomer);
+function finishAuth(customer) {
+  setDemoSession(customer, 'Sesión de demostración iniciada.');
   authDialog.close();
 }
 
@@ -709,19 +710,27 @@ for (const form of authViews) {
     if (fields.password) fields.password.setCustomValidity(fields.password.value.trim().length >= 8 ? '' : 'Usa al menos 8 caracteres de prueba.');
     updatePasswordFeedback(form);
     if (fields.code) fields.code.setCustomValidity(fields.code.value.trim() === demoCode ? '' : 'Usa el código de prueba que aparece arriba.');
-    if (!form.reportValidity()) return;
-
     const step = form.dataset.authView;
     const email = fields.email?.value.trim() || '';
+    const fixture = demoCredentials.get(email.toLowerCase());
+    if (step === 'email' && fixture && fields.password.value !== fixture.password) {
+      fields.password.setCustomValidity('La contraseña de esta cuenta de demostración no coincide.');
+    }
+    if (step === 'register' && demoCustomers.has(email.toLowerCase())) fields.email.setCustomValidity('Este correo de demostración ya está registrado.');
+    if (!form.reportValidity()) return;
     if (step === 'recover') showAuthView('email', 'Recuperación simulada. No se envió ningún correo.');
     else if (step === 'whatsapp' || step === 'register') {
       pendingIdentity = { profile: { fullName: fields.fullName?.value.trim() || 'Cliente de prueba', email, phone }, newCustomer: step === 'register' };
       showAuthView('verify');
     } else if (step === 'verify') {
-      if (pendingIdentity) finishAuth(pendingIdentity.profile, pendingIdentity.newCustomer);
+      if (!pendingIdentity) return;
+      const { profile, newCustomer } = pendingIdentity;
+      const fixtureByPhone = !newCustomer && [...demoCredentials].find(([, value]) => value.phone === profile.phone);
+      const key = fixtureByPhone ? fixtureByPhone[0] : profile.email.toLowerCase() || 'phone:' + profile.phone;
+      finishAuth(getDemoCustomer(key, profile));
     } else {
       const name = email.split('@')[0].split(/[._+-]/).filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
-      finishAuth({ fullName: name || 'Cliente de prueba', email, phone: '' });
+      finishAuth(getDemoCustomer(email.toLowerCase(), { fullName: name || 'Cliente de prueba', email, phone: '' }));
     }
   });
 }
@@ -736,6 +745,7 @@ document.querySelector('#save-account-profile').addEventListener('click', () => 
   fullName.setCustomValidity(name ? '' : 'Escribe tu nombre de prueba.');
   if (!profileForm.reportValidity()) return;
   demoProfile = { fullName: name, email: email.value.trim(), phone: number };
+  signedInCustomer.profile = demoProfile;
   fillProfile();
   accountStatus.textContent = 'Datos actualizados para esta sesión.';
 });
@@ -749,29 +759,6 @@ const orderStates = {
   cancelled: 'Cancelado',
 };
 const historyDate = new Intl.DateTimeFormat('es-GT', { dateStyle: 'medium', timeZone: 'America/Guatemala' });
-
-function exampleOrders() {
-  const fixtures = [
-    ['received', 'tallow/0', 1, 1, 2],
-    ['confirmed', 'jabon/0', 2, 2, 2],
-    ['preparing', 'tallow/1', 1, 3, 1],
-    ['onTheWay', 'desodorante/0', 1, 4, 0],
-    ['delivered', 'jabon/0', 3, 8, -6],
-    ['cancelled', 'tallow/0', 2, 12, -9],
-  ];
-  const today = Date.parse(deliveryDates().today + 'T12:00:00Z');
-  const day = 86400000;
-  return fixtures.map(([state, key, quantity, daysAgo, deliveryOffset], index) => ({
-    number: 'DEMO-' + (106 - index),
-    purchased: new Date(today - daysAgo * day),
-    delivery: new Date(today + deliveryOffset * day).toISOString().slice(0, 10),
-    state,
-    lines: new Map([[key, quantity]]),
-    shipping: shippingRate,
-    address: 'Dirección ficticia, Zona 4, Ciudad de Guatemala, Guatemala',
-    payment: index % 2 ? 'Transferencia bancaria' : 'Efectivo',
-  }));
-}
 
 function recordDemoOrder(order) {
   if (!demoSignedIn) return;
@@ -793,7 +780,8 @@ function renderAccountOrders() {
     row.querySelector('.account-order-id strong').textContent = order.number;
     const time = row.querySelector('time');
     time.dateTime = order.purchased.toISOString();
-    time.textContent = historyDate.format(order.purchased);
+    time.textContent = 'Compra · ' + historyDate.format(order.purchased);
+    row.querySelector('[data-history-delivery-list]').textContent = 'Entrega · ' + historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
     setOrderState(row.querySelector('.order-state'), order.state);
     const total = [...order.lines].reduce((amount, [key, quantity]) =>
       amount + cartProduct(key).variant.price * quantity, order.shipping);
@@ -809,6 +797,7 @@ function showOrderDetail(order) {
   const section = accountPanel.querySelector('[data-account-view=order-detail]');
   section.querySelector('[data-history-number]').textContent = order.number;
   setOrderState(section.querySelector('[data-history-state]'), order.state);
+  section.querySelector('[data-history-tracking]').textContent = 'Seguimiento · ' + orderStates[order.state];
   section.querySelector('[data-history-purchased]').textContent = historyDate.format(order.purchased);
   section.querySelector('[data-history-delivery]').textContent = historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
   section.querySelector('[data-history-address]').textContent = order.address;
@@ -842,7 +831,99 @@ const metadata = JSON.parse(document.querySelector('#route-metadata').textConten
 const metaDescription = document.querySelector('meta[name=description]');
 const menuLinks = [...document.querySelectorAll('.header nav [data-route]')];
 const savedAddressForm = document.querySelector('#saved-address-form');
+const checkoutAddressChoice = document.querySelector('#checkout-address-choice');
+const checkoutAddressLabel = document.querySelector('#checkout-address-label');
+const checkoutAddressStatus = document.querySelector('#checkout-address-status');
+const deliveryNames = ['department', 'municipality', 'zone', 'address', 'instructions'];
 let savedAddresses = [];
+let editingAddress = null;
+let checkoutAddressOwner = null;
+let appliedDelivery = null;
+let nextAddressId = 1;
+
+for (const department of departments) {
+  savedAddressForm.elements.department.add(new Option(department, department));
+}
+
+const demoCredentials = new Map([
+  ['maria@example.com', { password: 'OhanaDemo1!', phone: '55550101', fullName: 'María López' }],
+  ['sofia@example.com', { password: 'OhanaDemo2!', phone: '55550102', fullName: 'Sofía Martínez' }],
+]);
+const demoCustomers = new Map();
+
+function readDelivery(fields) {
+  return Object.fromEntries(deliveryNames.map(name => [name, fields[name].value.trim()]));
+}
+
+function formatAddress(delivery) {
+  const { address, zone, municipality, department, instructions } = delivery;
+  return [address, zone && 'Zona ' + zone.replace(/^zona\s+/i, ''), municipality, department, instructions].filter(Boolean).join(', ');
+}
+
+function resetDemoCustomers() {
+  demoCustomers.clear();
+  const fixtureAddresses = [
+    [
+      ['Casa', 'Guatemala', 'Mixco', '4', 'Calle Ficticia 101', 'Portón café'],
+      ['Trabajo', 'Guatemala', 'Guatemala', '10', 'Avenida de Prueba 202', 'Recepción'],
+      ['Dirección alternativa', 'Sacatepéquez', 'Antigua Guatemala', '', 'Calle Inventada 303', 'Entrada principal'],
+    ],
+    [
+      ['Casa', 'Guatemala', 'Villa Nueva', '3', 'Calle de Ejemplo 404', 'Portón blanco'],
+      ['Dirección familiar', 'Escuintla', 'Escuintla', '', 'Avenida Ficticia 505', 'Tocar el timbre'],
+    ],
+  ];
+  const fixtureOrders = [
+    [
+      ['delivered', 'jabon/0', 2, 30, -27, 0, 'Efectivo'],
+      ['delivered', 'tallow/1', 1, 18, -15, 1, 'Transferencia bancaria'],
+      ['preparing', 'desodorante/0', 2, 3, 2, 0, 'Efectivo'],
+      ['onTheWay', 'tallow/0', 3, 1, 0, 2, 'Transferencia bancaria'],
+    ],
+    [
+      ['received', 'shampoo/0', 1, 3, 3, 0, 'Efectivo'],
+      ['confirmed', 'jabon/0', 3, 2, 2, 1, 'Transferencia bancaria'],
+      ['cancelled', 'desodorante/0', 1, 1, 4, 0, 'Efectivo'],
+    ],
+  ];
+  const today = Date.parse(deliveryDates().today + 'T12:00:00Z');
+  const day = 86400000;
+  [...demoCredentials].forEach(([email, { fullName, phone }], index) => {
+    const addresses = fixtureAddresses[index].map(([label, department, municipality, zone, address, instructions], position) => ({
+      id: 'fixture-' + position, label, department, municipality, zone, address, instructions, preferred: position === 0,
+    }));
+    const orders = fixtureOrders[index].map(([state, key, quantity, daysAgo, deliveryOffset, addressIndex, payment], position) => ({
+      number: 'DEMO-C00' + (index + 1) + '-' + String(position + 1).padStart(4, '0'),
+      purchased: new Date(today - daysAgo * day),
+      delivery: new Date(today + deliveryOffset * day).toISOString().slice(0, 10),
+      state, lines: new Map([[key, quantity]]), shipping: shippingRate,
+      address: formatAddress(addresses[addressIndex]), payment,
+    }));
+    demoCustomers.set(email, { profile: { fullName, email, phone }, addresses, orders });
+  });
+}
+
+function getDemoCustomer(key, profile) {
+  if (!demoCustomers.has(key)) demoCustomers.set(key, { profile, addresses: [], orders: [] });
+  return demoCustomers.get(key);
+}
+
+function resetAddressEditor() {
+  editingAddress = null;
+  savedAddressForm.reset();
+  for (const field of savedAddressForm.querySelectorAll('input, select, textarea')) field.setCustomValidity('');
+  document.querySelector('#address-form-title').textContent = 'Agregar dirección';
+  document.querySelector('#cancel-address-edit').hidden = true;
+}
+
+function addressAction(label, callback) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'order-link';
+  button.textContent = label;
+  button.addEventListener('click', callback);
+  return button;
+}
 
 function renderAddresses() {
   const list = accountPanel.querySelector('.saved-addresses');
@@ -852,38 +933,135 @@ function renderAddresses() {
     empty.textContent = 'Aún no tienes direcciones guardadas.';
     list.append(empty);
   }
-  savedAddresses.forEach((address, index) => {
+  for (const address of savedAddresses) {
     const item = document.createElement('li');
-    const text = document.createElement('span');
-    text.textContent = [address.label, address.street, address.city].join(' · ');
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'order-link';
-    remove.textContent = 'Eliminar';
-    remove.setAttribute('aria-label', 'Eliminar dirección ' + address.label);
-    remove.addEventListener('click', () => {
-      savedAddresses.splice(index, 1);
-      renderAddresses();
+    const title = document.createElement('strong');
+    title.textContent = address.label + (address.preferred ? ' · Predeterminada' : '');
+    const text = document.createElement('p');
+    text.textContent = formatAddress(address);
+    const actions = document.createElement('div');
+    actions.className = 'address-actions';
+    const edit = addressAction('Editar', () => {
+      resetAddressEditor();
+      editingAddress = address;
+      document.querySelector('#address-form-title').textContent = 'Editar dirección';
+      document.querySelector('#cancel-address-edit').hidden = false;
+      for (const name of ['label', ...deliveryNames]) savedAddressForm.elements[name].value = address[name];
       savedAddressForm.elements.label.focus();
     });
-    item.append(text, remove);
+    const remove = addressAction('Eliminar', () => {
+      const prompt = document.createElement('span');
+      prompt.textContent = '¿Eliminar esta dirección?';
+      const cancel = addressAction('Cancelar', () => { renderAddresses(); savedAddressForm.elements.label.focus(); });
+      const confirm = addressAction('Confirmar eliminación', () => {
+        savedAddresses.splice(savedAddresses.indexOf(address), 1);
+        if (address.preferred && savedAddresses.length) savedAddresses[0].preferred = true;
+        if (editingAddress === address) resetAddressEditor();
+        renderAddresses();
+        savedAddressForm.elements.label.focus();
+      });
+      actions.replaceChildren(prompt, confirm, cancel);
+      cancel.focus();
+    });
+    actions.append(edit, remove);
+    if (!address.preferred) actions.append(addressAction('Hacer predeterminada', () => {
+      for (const candidate of savedAddresses) candidate.preferred = candidate === address;
+      renderAddresses();
+      accountStatus.textContent = 'Dirección predeterminada actualizada.';
+      savedAddressForm.elements.label.focus();
+    }));
+    item.append(title, text, actions);
     list.append(item);
-  });
+  }
+}
+
+function validateAddress(fields, label) {
+  for (const field of [label, fields.department, fields.municipality, fields.address]) {
+    field.setCustomValidity(field.value.trim() ? '' : 'Completa este campo.');
+  }
+  return [label, fields.department, fields.municipality, fields.address].every(field => field.reportValidity());
+}
+
+function addDemoAddress(fields, label) {
+  const address = { ...readDelivery(fields), label: label.value.trim(), id: 'address-' + nextAddressId++, preferred: !savedAddresses.length };
+  savedAddresses.push(address);
+  return address;
 }
 
 savedAddressForm.addEventListener('submit', event => event.preventDefault());
 savedAddressForm.addEventListener('input', event => event.target.setCustomValidity(''));
+document.querySelector('#cancel-address-edit').addEventListener('click', resetAddressEditor);
 document.querySelector('#save-address').addEventListener('click', () => {
-  if (!demoSignedIn) return;
-  const address = Object.fromEntries([...savedAddressForm.querySelectorAll('input')].map(field => {
-    field.setCustomValidity(field.value.trim() ? '' : 'Completa este campo.');
-    return [field.name, field.value.trim()];
-  }));
-  if (!savedAddressForm.reportValidity()) return;
-  savedAddresses.push(address);
+  const { elements } = savedAddressForm;
+  if (!demoSignedIn || !validateAddress(elements, elements.label)) return;
+  if (editingAddress) Object.assign(editingAddress, readDelivery(elements), { label: elements.label.value.trim() });
+  else addDemoAddress(elements, elements.label);
+  resetAddressEditor();
   renderAddresses();
-  savedAddressForm.reset();
   accountStatus.textContent = 'Dirección guardada durante esta sesión.';
+});
+
+function restoreManualDelivery() {
+  if (!appliedDelivery) return;
+  for (const name of deliveryNames) {
+    const field = orderForm.elements[name];
+    if (field.value === appliedDelivery.values[name]) field.value = appliedDelivery.previous[name];
+  }
+  appliedDelivery = null;
+}
+
+function renderCheckoutAddresses() {
+  const original = checkoutAddressChoice.value;
+  const ownerChanged = checkoutAddressOwner !== signedInCustomer;
+  if (ownerChanged || (original && !savedAddresses.some(address => address.id === original))) restoreManualDelivery();
+  const addressField = document.querySelector('#checkout-saved-address');
+  addressField.hidden = !demoSignedIn;
+  document.querySelector('.checkout-save-address').hidden = !demoSignedIn;
+  checkoutAddressChoice.replaceChildren(new Option('Usar otra dirección', ''));
+  for (const address of savedAddresses) {
+    checkoutAddressChoice.add(new Option(address.label + (address.preferred ? ' · Predeterminada' : ''), address.id));
+  }
+  if (!ownerChanged && savedAddresses.some(address => address.id === original)) checkoutAddressChoice.value = original;
+  if (ownerChanged) checkoutAddressLabel.value = checkoutAddressStatus.textContent = '';
+  checkoutAddressOwner = signedInCustomer;
+}
+
+checkoutAddressChoice.addEventListener('change', () => {
+  restoreManualDelivery();
+  checkoutAddressStatus.textContent = '';
+  const address = savedAddresses.find(item => item.id === checkoutAddressChoice.value);
+  if (!address) return;
+  const previous = Object.fromEntries(deliveryNames.map(name => [name, orderForm.elements[name].value]));
+  const values = Object.fromEntries(deliveryNames.map(name => [name, address[name]]));
+  appliedDelivery = { previous, values };
+  for (const name of deliveryNames) {
+    orderForm.elements[name].value = values[name];
+    orderForm.elements[name].setCustomValidity('');
+  }
+});
+
+document.querySelector('#checkout-save-address').addEventListener('click', () => {
+  if (!demoSignedIn || !validateAddress(orderForm.elements, checkoutAddressLabel)) return;
+  const address = addDemoAddress(orderForm.elements, checkoutAddressLabel);
+  renderCheckoutAddresses();
+  checkoutAddressChoice.value = address.id;
+  checkoutAddressLabel.value = '';
+  checkoutAddressStatus.textContent = 'Dirección guardada durante esta sesión.';
+});
+
+const checkoutSummary = document.querySelector('#checkout-summary');
+const compactCheckout = matchMedia('(max-width: 700px)');
+function updateCheckoutSummaryMode() {
+  checkoutSummary.open = !compactCheckout.matches;
+}
+compactCheckout.addEventListener('change', updateCheckoutSummaryMode);
+updateCheckoutSummaryMode();
+resetDemoCustomers();
+
+document.querySelector('#reset-demo').addEventListener('click', () => {
+  setDemoSession(null, '');
+  resetDemoCustomers();
+  document.querySelector('#demo-reset-status').textContent = 'Perfiles, direcciones y pedidos de prueba restablecidos.';
 });
 
 function renderAccountRoute(path, message = '') {
