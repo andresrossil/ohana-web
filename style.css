@@ -175,3 +175,6 @@ body:has(.cart-panel[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .cart-panel, .cart-panel::backdrop { transition: none; }
 }
+
+.cart-notice { position: fixed; z-index: 1; left: 1.1rem; bottom: max(1.1rem, env(safe-area-inset-bottom)); max-width: calc(100% - 5.25rem); border: 1px solid var(--line); border-left: 3px solid var(--terracotta); background: var(--cream); color: var(--ink); padding: .65rem .9rem; box-shadow: 0 3px 12px rgb(50 38 30 / 10%); font-size: .85rem; pointer-events: none; }
+.cart-notice:empty { opacity: 0; padding: 0; border: 0; box-shadow: none; }

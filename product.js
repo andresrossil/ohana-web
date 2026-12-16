@@ -127,7 +127,7 @@ function showProduct(product) {
     if (!Number.isSafeInteger(updated)) return;
     demoCart.set(key, updated);
     updateCart();
-    openCart();
+    showCartNotice(product, product.variants[variantIndex], quantity);
   }
   addButton.addEventListener('click', addToCart);
   quantityInput.addEventListener('keydown', (event) => {
@@ -211,7 +211,30 @@ function openCart() {
   if (!cartPanel.open) cartPanel.showModal();
 }
 
+const cartNotice = document.querySelector('.cart-notice');
+let noticeTimer;
+function showCartNotice(product, variant, quantity) {
+  const name = product.variants.length > 1 ? product.name + ' · ' + variant.name : product.name;
+  cartNotice.textContent = 'Agregado al carrito: ' + quantity + ' × ' + name;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { cartNotice.textContent = ''; }, 4000);
+}
+
 cartToggle.addEventListener('click', openCart);
+let startedOutside = false;
+function isOutsideCart(event) {
+  if (event.target !== cartPanel) return false;
+  const rect = cartPanel.getBoundingClientRect();
+  return event.clientX < rect.left || event.clientX >= rect.right ||
+    event.clientY < rect.top || event.clientY >= rect.bottom;
+}
+cartPanel.addEventListener('pointerdown', (event) => {
+  startedOutside = isOutsideCart(event);
+});
+cartPanel.addEventListener('click', (event) => {
+  if (startedOutside && isOutsideCart(event)) cartPanel.close();
+  startedOutside = false;
+});
 for (const button of cartPanel.querySelectorAll('[data-cart-close]')) {
   button.addEventListener('click', () => cartPanel.close());
 }
