@@ -273,12 +273,38 @@
       </form>
       <div data-account-view="session" hidden>
         <p class="account-note">Sesión de demostración activa.</p>
-        <button type="button" class="order-primary" data-account-action="logout">Cerrar sesión</button>
+        <div class="account-options">
+          <button type="button" class="order-primary" data-account-next="orders">Mis pedidos</button>
+          <button type="button" class="order-link" data-account-action="logout">Cerrar sesión</button>
+        </div>
       </div>
+      <section data-account-view="orders" aria-label="Historial de pedidos" hidden>
+        <p class="account-note">Historial de demostración.</p>
+        <p class="account-orders-empty" hidden>Aún no tienes pedidos.</p>
+        <ul class="account-orders"></ul>
+      </section>
+      <section data-account-view="order-detail" aria-label="Detalle del pedido" hidden>
+        <p class="account-note">Pedido de demostración.</p>
+        <p class="account-order-heading"><strong data-history-number></strong><span class="order-state" data-history-state></span></p>
+        <dl class="account-order-meta">
+          <div><dt>Fecha de compra</dt><dd data-history-purchased></dd></div>
+          <div><dt>Fecha de entrega programada</dt><dd data-history-delivery></dd></div>
+          <div><dt>Dirección de entrega</dt><dd data-history-address></dd></div>
+          <div><dt>Forma de pago</dt><dd data-history-payment></dd></div>
+        </dl>
+        <div data-history-summary></div>
+      </section>
       <p class="account-status" role="status" aria-atomic="true"></p>
-      <button type="button" class="order-link" id="account-back" data-account-next="menu" hidden>← Volver a Mi cuenta</button>
+      <button type="button" class="order-link" id="account-back" hidden></button>
     </div>
   </dialog>
+  <template id="account-order-row">
+    <li>
+      <div class="account-order-id"><strong></strong><time></time></div>
+      <span class="order-state"></span>
+      <div class="account-order-action"><strong data-history-total></strong><button type="button" class="order-link">Ver detalle</button></div>
+    </li>
+  </template>
   <script src="product.js" defer></script>
 </body>
 </html>

@@ -286,15 +286,15 @@ function deliveryDates(now = new Date()) {
   return { today, suggested: day.toISOString().slice(0, 10) };
 }
 
-function orderSummary(target) {
-  if (!demoCart.size) {
+function orderSummary(target, lines = demoCart, shipping = shippingRate) {
+  if (!lines.size) {
     target.textContent = 'Tu carrito está vacío.';
     return;
   }
   const view = document.querySelector('#order-summary-template').content.cloneNode(true);
   const items = view.querySelector('.order-items');
   let subtotal = 0;
-  for (const [key, quantity] of demoCart) {
+  for (const [key, quantity] of lines) {
     const { product, variant } = cartProduct(key);
     const item = document.querySelector('#order-item-template').content.firstElementChild.cloneNode(true);
     if (product.photo) {
@@ -311,8 +311,8 @@ function orderSummary(target) {
     items.append(item);
   }
   view.querySelector('[data-subtotal]').textContent = currency.format(subtotal);
-  view.querySelector('[data-shipping]').textContent = currency.format(shippingRate);
-  view.querySelector('[data-total]').textContent = currency.format(subtotal + shippingRate);
+  view.querySelector('[data-shipping]').textContent = currency.format(shipping);
+  view.querySelector('[data-total]').textContent = currency.format(subtotal + shipping);
   target.replaceChildren(view);
 }
 
@@ -361,13 +361,21 @@ confirmButton.addEventListener('click', () => {
     fields.instructions.value.trim(),
   ].filter(Boolean).join(', ');
   const requested = new Date(fields.deliveryDate.value + 'T12:00:00Z');
-  confirmation.querySelector('[data-reference]').textContent = 'DEMO-' + Date.now().toString(36).toUpperCase();
+  const reference = 'DEMO-' + Date.now().toString(36).toUpperCase();
+  confirmation.querySelector('[data-reference]').textContent = reference;
   confirmation.querySelector('[data-delivery-address]').textContent = address;
   confirmation.querySelector('[data-delivery-date]').textContent = new Intl.DateTimeFormat('es-GT', {
     dateStyle: 'long', timeZone: 'America/Guatemala',
   }).format(requested);
   confirmation.querySelector('[data-payment]').textContent = fields.payment.value;
   orderSummary(confirmation.querySelector('[data-order-summary]'));
+  recordDemoOrder({
+    number: reference,
+    purchased: new Date(),
+    delivery: fields.deliveryDate.value,
+    address,
+    payment: fields.payment.value,
+  });
   hasConfirmation = true;
   orderForm.reset();
   demoCart.clear();
@@ -499,8 +507,12 @@ const accountTitles = {
   recover: 'Recuperar contraseña',
   verify: 'Verificar identidad',
   session: 'Mi cuenta',
+  orders: 'Mis pedidos',
+  'order-detail': 'Detalle del pedido',
 };
 let demoSignedIn = false;
+let verificationIsRegistration = false;
+let accountOrders = [];
 const demoCode = '123456';
 
 function resetAccountForms() {
@@ -517,14 +529,24 @@ function showAccountView(view, message = '') {
   for (const button of accountMethods.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.accountNext === view));
   }
-  accountPanel.querySelector('#account-back').hidden = view === 'menu' || view === 'session';
+  const back = accountPanel.querySelector('#account-back');
+  back.hidden = view === 'menu' || view === 'session';
+  back.dataset.accountReturn = view === 'order-detail' ? 'orders' : view === 'orders' ? 'session' : 'menu';
+  back.textContent = view === 'order-detail' ? '← Volver a Mis pedidos' : '← Volver a Mi cuenta';
+  if (view === 'orders') renderAccountOrders();
   accountHeading.textContent = accountTitles[view];
   accountStatus.textContent = message;
   if (accountPanel.open) accountHeading.focus();
 }
 
-function setDemoSession(signedIn, message) {
+function setDemoSession(signedIn, message, newCustomer = false) {
   demoSignedIn = signedIn;
+  accountOrders = signedIn && !newCustomer ? exampleOrders() : [];
+  accountPanel.querySelector('.account-orders').replaceChildren();
+  const historyDetail = accountPanel.querySelector('[data-account-view=order-detail]');
+  for (const field of historyDetail.querySelectorAll('[data-history-number], [data-history-state], [data-history-purchased], [data-history-delivery], [data-history-address], [data-history-payment], [data-history-summary]')) {
+    field.replaceChildren();
+  }
   checkoutAccount.textContent = signedIn ? 'Mi cuenta · Sesión de prueba' : 'Iniciar sesión';
   showAccountView(signedIn ? 'session' : 'menu', message);
 }
@@ -544,6 +566,10 @@ accountPanel.addEventListener('close', () => {
   if (accountPanel.open) return;
   resetAccountForms();
   accountStatus.textContent = '';
+});
+
+accountPanel.querySelector('#account-back').addEventListener('click', event => {
+  showAccountView(event.currentTarget.dataset.accountReturn);
 });
 
 for (const button of accountPanel.querySelectorAll('[data-account-next]')) {
@@ -584,9 +610,10 @@ for (const form of accountPanel.querySelectorAll('form')) {
     if (step === 'recover') {
       showAccountView('menu', 'Recuperación simulada. No se envió ningún correo.');
     } else if (step === 'whatsapp' || step === 'register') {
+      verificationIsRegistration = step === 'register';
       showAccountView('verify');
     } else {
-      setDemoSession(true, 'Sesión iniciada en la demostración.');
+      setDemoSession(true, 'Sesión iniciada en la demostración.', step === 'verify' && verificationIsRegistration);
     }
   });
 }
@@ -594,3 +621,80 @@ for (const form of accountPanel.querySelectorAll('form')) {
 accountPanel.querySelector('[data-account-action=logout]').addEventListener('click', () => {
   setDemoSession(false, 'Sesión de demostración cerrada.');
 });
+
+const orderStates = {
+  received: 'Pedido recibido',
+  confirmed: 'Confirmado',
+  preparing: 'En preparación',
+  onTheWay: 'En camino',
+  delivered: 'Entregado',
+  cancelled: 'Cancelado',
+};
+const historyDate = new Intl.DateTimeFormat('es-GT', { dateStyle: 'medium', timeZone: 'America/Guatemala' });
+
+function exampleOrders() {
+  const fixtures = [
+    ['received', 'tallow/0', 1, 1, 2],
+    ['confirmed', 'jabon/0', 2, 2, 2],
+    ['preparing', 'tallow/1', 1, 3, 1],
+    ['onTheWay', 'desodorante/0', 1, 4, 0],
+    ['delivered', 'jabon/0', 3, 8, -6],
+    ['cancelled', 'tallow/0', 2, 12, -9],
+  ];
+  const today = Date.parse(deliveryDates().today + 'T12:00:00Z');
+  const day = 86400000;
+  return fixtures.map(([state, key, quantity, daysAgo, deliveryOffset], index) => ({
+    number: 'DEMO-' + (106 - index),
+    purchased: new Date(today - daysAgo * day),
+    delivery: new Date(today + deliveryOffset * day).toISOString().slice(0, 10),
+    state,
+    lines: new Map([[key, quantity]]),
+    shipping: shippingRate,
+    address: 'Dirección ficticia, Zona 4, Ciudad de Guatemala, Guatemala',
+    payment: index % 2 ? 'Transferencia bancaria' : 'Efectivo',
+  }));
+}
+
+function recordDemoOrder(order) {
+  if (!demoSignedIn) return;
+  accountOrders.unshift({ ...order, state: 'received', lines: new Map(demoCart), shipping: shippingRate });
+}
+
+function setOrderState(badge, state) {
+  badge.dataset.state = state;
+  badge.textContent = orderStates[state];
+}
+
+function renderAccountOrders() {
+  const list = accountPanel.querySelector('.account-orders');
+  list.replaceChildren();
+  accountPanel.querySelector('.account-orders-empty').hidden = accountOrders.length > 0;
+  const newestFirst = [...accountOrders].sort((first, second) => second.purchased - first.purchased);
+  for (const order of newestFirst) {
+    const row = document.querySelector('#account-order-row').content.firstElementChild.cloneNode(true);
+    row.querySelector('.account-order-id strong').textContent = order.number;
+    const time = row.querySelector('time');
+    time.dateTime = order.purchased.toISOString();
+    time.textContent = historyDate.format(order.purchased);
+    setOrderState(row.querySelector('.order-state'), order.state);
+    const total = [...order.lines].reduce((amount, [key, quantity]) =>
+      amount + cartProduct(key).variant.price * quantity, order.shipping);
+    row.querySelector('[data-history-total]').textContent = currency.format(total);
+    const button = row.querySelector('button');
+    button.setAttribute('aria-label', 'Ver detalle de ' + order.number);
+    button.addEventListener('click', () => showOrderDetail(order));
+    list.append(row);
+  }
+}
+
+function showOrderDetail(order) {
+  const section = accountPanel.querySelector('[data-account-view=order-detail]');
+  section.querySelector('[data-history-number]').textContent = order.number;
+  setOrderState(section.querySelector('[data-history-state]'), order.state);
+  section.querySelector('[data-history-purchased]').textContent = historyDate.format(order.purchased);
+  section.querySelector('[data-history-delivery]').textContent = historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
+  section.querySelector('[data-history-address]').textContent = order.address;
+  section.querySelector('[data-history-payment]').textContent = order.payment;
+  orderSummary(section.querySelector('[data-history-summary]'), order.lines, order.shipping);
+  showAccountView('order-detail');
+}

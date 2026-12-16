@@ -251,3 +251,26 @@ body:has(.account-panel[open]) { overflow: hidden; }
 .account-consent input { accent-color: var(--terracotta); }
 .account-form .account-note { margin: 0; }
 #account-back:not([hidden]) { margin-top: .45rem; }
+
+.account-panel:has([data-account-view=orders]:not([hidden]), [data-account-view=order-detail]:not([hidden])) { width: min(calc(100% - 2rem), 39rem); }
+.account-orders { list-style: none; padding: 0; margin: 0; }
+.account-orders li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: .4rem .7rem; align-items: start; padding-block: .65rem; border-top: 1px solid var(--line); }
+.account-order-id, .account-order-action { display: grid; gap: .1rem; font-size: .85rem; }
+.account-order-id time { color: var(--muted); font-size: .8rem; }
+.account-order-action { justify-items: end; }
+.account-order-action button { min-height: 2rem; }
+.account-orders-empty { padding-block: .35rem .85rem; }
+.order-state { justify-self: start; align-self: start; width: fit-content; border: 1px solid var(--line); padding: .18rem .45rem; color: var(--muted); font-size: .75rem; }
+.order-state:is([data-state=received], [data-state=confirmed], [data-state=preparing], [data-state=onTheWay]) { color: var(--terracotta); }
+.order-state[data-state=delivered] { color: #40543d; }
+.order-state[data-state=cancelled] { border-style: dashed; }
+.account-order-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; }
+.account-order-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: .85rem 0; font-size: .85rem; }
+.account-order-meta dt { color: var(--muted); }
+.account-order-meta dd { margin: 0; }
+.account-order-heading + .account-order-meta { border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
+@media (max-width: 420px) {
+  .account-orders li { grid-template-columns: minmax(0, 1fr) auto; }
+  .account-orders .order-state { grid-row: 2; }
+  .account-order-action { grid-row: 1 / 3; grid-column: 2; }
+}
