@@ -376,6 +376,77 @@ confirmButton.addEventListener('click', () => {
 });
 
 renderCart();
+
+const searchToggle = document.querySelector('#search-toggle');
+const searchPanel = document.querySelector('#catalog-search');
+const searchInput = document.querySelector('#catalog-query');
+const searchClear = document.querySelector('#search-clear');
+const categoryButtons = [...document.querySelectorAll('[data-category-filter]')];
+const emptyCatalog = document.querySelector('.catalog-empty');
+const categoriesById = new Map(categoryButtons.map(button => [button.dataset.categoryFilter, button.textContent.trim()]));
+let selectedCategory = 'todos';
+
+function normalizeSearch(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
+}
+
+const catalogEntries = [...catalog.querySelectorAll('[data-product]')].map(card => {
+  const product = products.get(card.dataset.product);
+  const category = card.dataset.category;
+  const terms = [product.name, categoriesById.get(category), ...product.variants.map(variant => variant.name)];
+  return { card, category, searchable: normalizeSearch(terms.join(' ')) };
+});
+
+function filterCatalog() {
+  const words = normalizeSearch(searchInput.value.trim()).split(/\s+/).filter(Boolean);
+  let visible = 0;
+  for (const entry of catalogEntries) {
+    const matchesCategory = selectedCategory === 'todos' || entry.category === selectedCategory;
+    const matchesSearch = words.every(word => entry.searchable.includes(word));
+    entry.card.hidden = !(matchesCategory && matchesSearch);
+    if (!entry.card.hidden) visible++;
+  }
+  emptyCatalog.hidden = visible > 0;
+  searchClear.disabled = !searchInput.value;
+}
+
+function dismissSearch() {
+  searchInput.value = '';
+  searchPanel.hidden = true;
+  searchToggle.setAttribute('aria-expanded', 'false');
+  filterCatalog();
+  searchToggle.focus();
+}
+
+searchToggle.addEventListener('click', () => {
+  if (!searchPanel.hidden && !listing.hidden) {
+    dismissSearch();
+    return;
+  }
+  searchPanel.hidden = false;
+  searchToggle.setAttribute('aria-expanded', 'true');
+  if (location.hash !== '#catalogo') location.hash = 'catalogo';
+  else searchInput.focus();
+});
+searchInput.addEventListener('input', filterCatalog);
+searchInput.addEventListener('keydown', event => {
+  if (event.key === 'Escape') dismissSearch();
+});
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  filterCatalog();
+  searchInput.focus();
+});
+document.querySelector('#search-close').addEventListener('click', dismissSearch);
+for (const button of categoryButtons) {
+  button.addEventListener('click', () => {
+    selectedCategory = button.dataset.categoryFilter;
+    for (const option of categoryButtons) option.setAttribute('aria-pressed', String(option === button));
+    filterCatalog();
+  });
+}
+filterCatalog();
+
 const homeTitle = document.title;
 function navigate() {
   const wasOrderPage = !checkout.hidden || !confirmation.hidden;
@@ -407,6 +478,7 @@ function navigate() {
     const target = document.getElementById(location.hash.slice(1)) || catalog;
     target.scrollIntoView();
   }
+  if (location.hash === '#catalogo' && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
 }
 
 window.addEventListener('hashchange', navigate);
