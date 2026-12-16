@@ -479,96 +479,223 @@ for (const link of document.querySelectorAll('[data-category-entry]')) {
 const accountPanel = document.querySelector('#account-panel');
 const accountHeading = accountPanel.querySelector('h1');
 const accountStatus = accountPanel.querySelector('.account-status');
-const accountMethods = accountPanel.querySelector('.account-methods');
 const checkoutAccount = document.querySelector('#checkout-account');
 const accountViews = [...accountPanel.querySelectorAll('[data-account-view]')];
 const accountTitles = {
-  menu: 'Mi cuenta',
-  email: 'Iniciar sesión',
-  whatsapp: 'Iniciar sesión',
-  register: 'Crear una cuenta',
-  recover: 'Recuperar contraseña',
-  verify: 'Verificar identidad',
-  session: 'Mi cuenta',
-  orders: 'Mis pedidos',
-  addresses: 'Mis direcciones',
-  'order-detail': 'Detalle del pedido',
+  menu: 'Mi cuenta', session: 'Mi cuenta', orders: 'Mis pedidos',
+  addresses: 'Mis direcciones', 'order-detail': 'Detalle del pedido',
 };
-let demoSignedIn = false;
-let verificationIsRegistration = false;
-let accountOrders = [];
+const accountToggle = document.querySelector('#account-toggle');
+const accountMenu = document.querySelector('#account-menu');
+const authDialog = document.querySelector('#auth-dialog');
+const authTitle = document.querySelector('#auth-title');
+const authStatus = document.querySelector('#auth-status');
+const authMethods = authDialog.querySelector('.account-methods');
+const authViews = [...authDialog.querySelectorAll('[data-auth-view]')];
+const profileForm = document.querySelector('#account-profile-form');
 const demoCode = '123456';
+let demoSignedIn = false;
+let demoProfile = null;
+let accountOrders = [];
+let accountReturn = '/';
+let authReturn = null;
+let pendingIdentity = null;
 
-function resetAccountForms() {
-  for (const form of accountPanel.querySelectorAll('form[data-account-view]')) {
-    form.reset();
-    for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
+function localPhone(field) {
+  const value = field.value.trim();
+  const digits = value.replace(/\D/g, '');
+  const number = digits.length === 11 && digits.startsWith('502') ? digits.slice(3) : digits;
+  const valid = /^\+?[\d\s()-]+$/.test(value) && number.length === 8;
+  field.setCustomValidity(valid || (!value && !field.required) ? '' : 'Escribe los 8 dígitos del número de Guatemala.');
+  return number;
+}
+
+function fillProfile() {
+  if (!demoProfile) return;
+  const [firstName] = demoProfile.fullName.trim().split(/\s+/);
+  const initials = demoProfile.fullName.trim().split(/\s+/).slice(0, 2).map(part => [...part][0]).join('');
+  accountPanel.querySelector('.account-avatar').textContent = initials.toLocaleUpperCase('es');
+  accountPanel.querySelector('[data-profile-greeting]').textContent = 'Hola, ' + firstName;
+  accountPanel.querySelector('[data-profile-email]').textContent = demoProfile.email || 'Correo sin registrar';
+  for (const [key, value] of Object.entries(demoProfile)) {
+    profileForm.elements[key].value = value;
+    profileForm.elements[key].setCustomValidity('');
   }
 }
 
 function showAccountView(view, message = '') {
-  resetAccountForms();
   for (const section of accountViews) section.hidden = section.dataset.accountView !== view;
-  accountMethods.hidden = view !== 'email' && view !== 'whatsapp';
-  for (const button of accountMethods.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.accountNext === view));
-  }
   const back = accountPanel.querySelector('#account-back');
   back.hidden = view === 'menu' || view === 'session';
-  back.dataset.accountReturn = view === 'order-detail' ? 'orders' : ['orders', 'addresses'].includes(view) ? 'session' : 'menu';
+  back.dataset.accountReturn = view === 'order-detail' ? '/mi-cuenta/pedidos' : '/mi-cuenta';
   back.textContent = view === 'order-detail' ? '← Volver a Mis pedidos' : '← Volver a Mi cuenta';
   if (view === 'orders') renderAccountOrders();
   if (view === 'addresses') renderAddresses();
+  if (view === 'session') fillProfile();
   accountHeading.textContent = accountTitles[view];
   accountStatus.textContent = message;
   if (!accountPanel.hidden) accountHeading.focus({ preventScroll: true });
 }
 
-function setDemoSession(signedIn, message, newCustomer = false) {
-  demoSignedIn = signedIn;
-  accountOrders = signedIn && !newCustomer ? exampleOrders() : [];
+function setDemoSession(profile, message, newCustomer = false) {
+  demoProfile = profile;
+  demoSignedIn = Boolean(profile);
+  accountOrders = demoSignedIn && !newCustomer ? exampleOrders() : [];
   savedAddresses = [];
   savedAddressForm.reset();
+  profileForm.reset();
   accountPanel.querySelector('.saved-addresses').replaceChildren();
   accountPanel.querySelector('.account-orders').replaceChildren();
   const historyDetail = accountPanel.querySelector('[data-account-view=order-detail]');
-  for (const field of historyDetail.querySelectorAll('[data-history-number], [data-history-state], [data-history-purchased], [data-history-delivery], [data-history-address], [data-history-payment], [data-history-summary]')) {
-    field.replaceChildren();
+  for (const field of historyDetail.querySelectorAll('[data-history-number], [data-history-state], [data-history-purchased], [data-history-delivery], [data-history-address], [data-history-payment], [data-history-summary]')) field.replaceChildren();
+  if (!demoSignedIn) {
+    for (const field of accountPanel.querySelectorAll('.account-avatar, [data-profile-greeting], [data-profile-email]')) field.replaceChildren();
   }
-  checkoutAccount.textContent = signedIn ? 'Mi cuenta · Sesión de prueba' : 'Iniciar sesión';
-  if (signedIn) renderAccountRoute(currentPath(), message);
-  else {
-    if (currentPath() !== '/mi-cuenta') goTo('/mi-cuenta');
-    showAccountView('menu', message);
-  }
+  checkoutAccount.textContent = demoSignedIn ? 'Mi cuenta · Sesión de prueba' : 'Iniciar sesión';
+  accountMenu.querySelector('[data-menu-guest]').hidden = demoSignedIn;
+  accountMenu.querySelector('[data-menu-session]').hidden = !demoSignedIn;
+  if (!accountPanel.hidden) renderAccountRoute(currentPath(), message);
 }
 
-let accountReturn = '/';
-let accountFromCheckout = false;
-for (const button of document.querySelectorAll('[data-open-account]')) {
-  button.addEventListener('click', () => {
+function closeAccountMenu(restoreFocus = false) {
+  accountMenu.hidden = true;
+  accountToggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) accountToggle.focus({ preventScroll: true });
+}
+
+accountToggle.addEventListener('click', () => {
+  if (!accountMenu.hidden) {
+    closeAccountMenu();
+    return;
+  }
+  accountMenu.hidden = false;
+  accountToggle.setAttribute('aria-expanded', 'true');
+  accountMenu.querySelector(demoSignedIn ? '[data-menu-session] a' : '[data-menu-guest] button').focus();
+});
+document.addEventListener('pointerdown', event => {
+  if (!accountMenu.hidden && !event.target.closest('.account-disclosure')) closeAccountMenu();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !accountMenu.hidden) closeAccountMenu(true);
+});
+accountMenu.addEventListener('click', event => {
+  if (event.target.closest('a[data-route]')) {
     if (!currentPath().startsWith('/mi-cuenta')) accountReturn = currentPath();
-    accountFromCheckout = button === checkoutAccount;
-    goTo('/mi-cuenta');
+    closeAccountMenu();
+  }
+});
+for (const button of document.querySelectorAll('[data-account-logout]')) {
+  button.addEventListener('click', () => {
+    closeAccountMenu(!accountPanel.contains(button));
+    setDemoSession(null, 'Sesión de demostración cerrada.');
   });
 }
-accountPanel.querySelector('#account-close').addEventListener('click', () => goTo(accountReturn));
-accountPanel.querySelector('#account-back').addEventListener('click', event => {
-  const view = event.currentTarget.dataset.accountReturn;
-  if (view === 'orders' || view === 'session') goTo(view === 'orders' ? '/mi-cuenta/pedidos' : '/mi-cuenta');
-  else showAccountView(view);
-});
 
-for (const button of accountPanel.querySelectorAll('[data-account-next]')) {
-  button.addEventListener('click', () => showAccountView(button.dataset.accountNext));
+checkoutAccount.addEventListener('click', () => {
+  if (demoSignedIn) {
+    accountReturn = '/checkout';
+    goTo('/mi-cuenta');
+  } else {
+    openAuth('email', checkoutAccount);
+  }
+});
+accountPanel.querySelector('#account-close').addEventListener('click', () => goTo(accountReturn));
+accountPanel.querySelector('#account-back').addEventListener('click', event => goTo(event.currentTarget.dataset.accountReturn));
+
+function updatePasswordFeedback(form) {
+  const meter = form.querySelector('.password-strength');
+  if (!meter) return;
+  const password = form.elements.password.value;
+  const confirmation = form.elements.confirmation.value;
+  const level = password.length >= 12 && /[A-Za-z]/.test(password) && /[^A-Za-z\s]/.test(password)
+    ? 3 : password.length >= 8 ? 2 : 1;
+  meter.hidden = !password;
+  meter.dataset.strength = String(level);
+  meter.querySelector('small').textContent = password ? 'Seguridad: ' + ['baja', 'media', 'alta'][level - 1] : '';
+  const mismatch = Boolean(confirmation) && confirmation !== password;
+  form.elements.confirmation.setCustomValidity(mismatch ? 'Las contraseñas deben coincidir.' : '');
+  const feedback = form.querySelector('.password-match');
+  feedback.textContent = confirmation ? (mismatch ? 'Las contraseñas no coinciden.' : 'Las contraseñas coinciden.') : '';
+  feedback.classList.toggle('is-error', mismatch);
 }
 
-for (const form of accountPanel.querySelectorAll('form[data-account-view]')) {
+function clearAuthForms() {
+  for (const form of authViews) {
+    form.reset();
+    for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
+    for (const button of form.querySelectorAll('[data-password-toggle]')) {
+      button.parentElement.querySelector('input').type = 'password';
+      button.setAttribute('aria-pressed', 'false');
+      button.textContent = 'Mostrar';
+      button.setAttribute('aria-label', button.getAttribute('aria-label').replace(/^Ocultar/, 'Mostrar'));
+    }
+    updatePasswordFeedback(form);
+  }
+}
+
+function showAuthView(view, message = '') {
+  clearAuthForms();
+  if (view !== 'verify') pendingIdentity = null;
+  for (const section of authViews) section.hidden = section.dataset.authView !== view;
+  const isLogin = view === 'email' || view === 'whatsapp';
+  authMethods.hidden = !isLogin;
+  for (const button of authMethods.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.authNext === view));
+  }
+  authDialog.querySelector('[data-auth-next=recover]').hidden = !isLogin;
+  authDialog.querySelector('#auth-back').hidden = isLogin;
+  authTitle.textContent = ({ email: 'Iniciar sesión', whatsapp: 'Iniciar sesión', register: 'Crear cuenta', recover: 'Recuperar contraseña', verify: 'Verificar identidad' })[view];
+  authStatus.textContent = message;
+  if (authDialog.open) authTitle.focus();
+}
+
+function openAuth(view, trigger) {
+  closeAccountMenu();
+  authReturn = accountMenu.contains(trigger) ? accountToggle : trigger;
+  showAuthView(view);
+  if (!authDialog.open) authDialog.showModal();
+  authTitle.focus();
+}
+
+for (const button of document.querySelectorAll('[data-auth-open]')) {
+  button.addEventListener('click', () => openAuth(button.dataset.authOpen, button));
+}
+for (const button of authDialog.querySelectorAll('[data-auth-next]')) {
+  button.addEventListener('click', () => showAuthView(button.dataset.authNext));
+}
+authDialog.querySelector('#auth-close').addEventListener('click', () => authDialog.close());
+authDialog.addEventListener('close', () => {
+  if (authDialog.open) return;
+  clearAuthForms();
+  authStatus.textContent = '';
+  pendingIdentity = null;
+  if (authReturn?.getClientRects().length) authReturn.focus({ preventScroll: true });
+});
+for (const button of authDialog.querySelectorAll('[data-password-toggle]')) {
+  button.addEventListener('click', () => {
+    const input = button.parentElement.querySelector('input');
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(visible));
+    button.textContent = visible ? 'Ocultar' : 'Mostrar';
+    button.setAttribute('aria-label', button.getAttribute('aria-label').replace(/^(Ocultar|Mostrar)/, button.textContent));
+  });
+}
+
+function finishAuth(profile, newCustomer = false) {
+  setDemoSession(profile, 'Sesión de demostración iniciada.', newCustomer);
+  authDialog.close();
+}
+
+for (const form of authViews) {
   const action = form.querySelector('[data-account-action]');
-  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    action.click();
+  });
   form.addEventListener('input', event => {
     event.target.setCustomValidity('');
-    form.elements.confirmation?.setCustomValidity('');
+    updatePasswordFeedback(form);
   });
   form.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.target.tagName !== 'INPUT' || event.target.type === 'checkbox') return;
@@ -578,35 +705,39 @@ for (const form of accountPanel.querySelectorAll('form[data-account-view]')) {
   action.addEventListener('click', () => {
     const fields = form.elements;
     if (fields.fullName) fields.fullName.setCustomValidity(fields.fullName.value.trim() ? '' : 'Escribe un nombre de prueba.');
-    if (fields.phone) {
-      const phone = fields.phone.value.trim();
-      const length = phone.replace(/\D/g, '').length;
-      fields.phone.setCustomValidity(/^\+?[\d\s()-]+$/.test(phone) && length >= 8 && length <= 15
-        ? '' : 'Escribe un número de WhatsApp válido.');
-    }
-    if (fields.password) {
-      fields.password.setCustomValidity(fields.password.value.trim().length >= 8 ? '' : 'Usa al menos 8 caracteres de prueba.');
-    }
-    if (fields.confirmation) {
-      fields.confirmation.setCustomValidity(fields.confirmation.value === fields.password.value ? '' : 'Las contraseñas deben coincidir.');
-    }
+    const phone = fields.phone ? localPhone(fields.phone) : '';
+    if (fields.password) fields.password.setCustomValidity(fields.password.value.trim().length >= 8 ? '' : 'Usa al menos 8 caracteres de prueba.');
+    updatePasswordFeedback(form);
     if (fields.code) fields.code.setCustomValidity(fields.code.value.trim() === demoCode ? '' : 'Usa el código de prueba que aparece arriba.');
     if (!form.reportValidity()) return;
 
-    const step = form.dataset.accountView;
-    if (step === 'recover') {
-      showAccountView('menu', 'Recuperación simulada. No se envió ningún correo.');
-    } else if (step === 'whatsapp' || step === 'register') {
-      verificationIsRegistration = step === 'register';
-      showAccountView('verify');
+    const step = form.dataset.authView;
+    const email = fields.email?.value.trim() || '';
+    if (step === 'recover') showAuthView('email', 'Recuperación simulada. No se envió ningún correo.');
+    else if (step === 'whatsapp' || step === 'register') {
+      pendingIdentity = { profile: { fullName: fields.fullName?.value.trim() || 'Cliente de prueba', email, phone }, newCustomer: step === 'register' };
+      showAuthView('verify');
+    } else if (step === 'verify') {
+      if (pendingIdentity) finishAuth(pendingIdentity.profile, pendingIdentity.newCustomer);
     } else {
-      setDemoSession(true, 'Sesión iniciada en la demostración.', step === 'verify' && verificationIsRegistration);
+      const name = email.split('@')[0].split(/[._+-]/).filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
+      finishAuth({ fullName: name || 'Cliente de prueba', email, phone: '' });
     }
   });
 }
 
-accountPanel.querySelector('[data-account-action=logout]').addEventListener('click', () => {
-  setDemoSession(false, 'Sesión de demostración cerrada.');
+profileForm.addEventListener('submit', event => event.preventDefault());
+profileForm.addEventListener('input', event => event.target.setCustomValidity(''));
+document.querySelector('#save-account-profile').addEventListener('click', () => {
+  if (!demoSignedIn) return;
+  const { fullName, email, phone } = profileForm.elements;
+  const name = fullName.value.trim();
+  const number = localPhone(phone);
+  fullName.setCustomValidity(name ? '' : 'Escribe tu nombre de prueba.');
+  if (!profileForm.reportValidity()) return;
+  demoProfile = { fullName: name, email: email.value.trim(), phone: number };
+  fillProfile();
+  accountStatus.textContent = 'Datos actualizados para esta sesión.';
 });
 
 const orderStates = {
@@ -758,7 +889,7 @@ document.querySelector('#save-address').addEventListener('click', () => {
 function renderAccountRoute(path, message = '') {
   accountPanel.querySelector('#account-close').textContent = accountReturn === '/checkout' ? 'Volver al pedido' : 'Volver a la tienda';
   if (!demoSignedIn) {
-    showAccountView(accountFromCheckout || path !== '/mi-cuenta' ? 'email' : 'menu', message);
+    showAccountView('menu', message);
     return;
   }
   if (path === '/mi-cuenta/direcciones') showAccountView('addresses', message);
@@ -791,7 +922,8 @@ function goTo(path) {
 
 function navigate() {
   const path = currentPath();
-  if (!accountPanel.hidden && !path.startsWith('/mi-cuenta')) resetAccountForms();
+  closeAccountMenu();
+  if (authDialog.open) authDialog.close();
   for (const page of routePages) page.hidden = true;
   const category = Object.keys(categoryRoutes).find(key => categoryRoutes[key] === path);
   const product = path.startsWith('/producto/') ? products.get(path.slice('/producto/'.length)) : null;
