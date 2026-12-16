@@ -1,6 +1,12 @@
 # OHANA WEB
 
-Vista previa del catálogo con productos y precios ficticios. Abre `index.html` localmente. La página no usa servicios externos ni comparte el despliegue del ERP.
+Vista previa del catálogo con productos y precios ficticios. La página es independiente del despliegue del ERP.
+
+## Vista previa en el navegador
+
+Con Node.js instalado, ejecuta `node scripts/preview.mjs` desde la carpeta `ohana-web` y abre [http://127.0.0.1:4177/](http://127.0.0.1:4177/). Mantén la terminal abierta durante la revisión. La dirección solo funciona en la computadora donde se ejecuta el comando.
+
+Después de actualizar la copia local del repositorio, recarga la misma URL. El servidor vuelve a leer los archivos en cada solicitud. Si cerraste la terminal, vuelve a ejecutar el comando. Usa Ctrl+C para detener el servidor.
 
 ## Validación en ohana-dev
 
