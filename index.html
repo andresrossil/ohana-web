@@ -11,10 +11,11 @@
 </head>
 <body>
   <a class="skip" href="#contenido">Saltar al contenido</a>
-  <header id="inicio">
+  <header id="inicio" class="site-header">
+    <p class="announcement">Cosmética natural y bienestar</p>
     <div class="shell header">
       <a class="brand" href="#inicio" aria-label="OHANA, inicio"><img src="assets/ohana-logo-transparent.png" width="776" height="192" alt="OHANA"></a>
-      <nav aria-label="Principal"><a href="#catalogo">Productos</a><a href="#esencia">Nuestra esencia</a><a href="#contacto">Contacto</a></nav>
+      <nav aria-label="Principal"><a href="#inicio">Inicio</a><a href="#catalogo">Productos</a><a href="#esencia">Nuestra esencia</a><a href="#contacto">Contacto</a></nav>
       <div class="header-tools" aria-label="Herramientas de la tienda">
         <button type="button" id="search-toggle" aria-label="Buscar productos" aria-controls="catalog-search" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button>
         <button type="button" id="account-toggle" data-open-account aria-label="Mi cuenta" aria-haspopup="dialog" aria-controls="account-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2"/></svg></button>
@@ -23,13 +24,14 @@
     </div>
   </header>
   <main id="contenido">
-    <section class="shell hero" aria-labelledby="intro">
-      <div class="hero-copy">
-        <p class="eyebrow">Cosmética natural y bienestar</p>
-        <h1 id="intro">Creemos que el cuidado diario comienza con lo esencial</h1>
-        <a class="text-link" href="#catalogo">Explorar productos <span aria-hidden="true">↗</span></a>
+    <section class="hero" aria-labelledby="intro">
+      <img class="hero-image" src="INICIO.png" width="6000" height="3375" alt="" fetchpriority="high">
+      <div class="shell hero-content">
+        <div class="hero-copy">
+          <h1 id="intro">Creemos que el cuidado diario comienza con lo esencial.</h1>
+          <a class="hero-link" href="#catalogo">Explorar productos</a>
+        </div>
       </div>
-      <figure class="photo hero-photo"><img src="assets/products/portada.jpg" width="1600" height="900" alt="Portada del catálogo OHANA" fetchpriority="high"></figure>
     </section>
     <section class="shell catalog" id="catalogo" aria-labelledby="catalog-title">
       <div class="section-title"><h2 id="catalog-title">Catálogo</h2><p>Precios de referencia para esta vista previa.</p></div>
