@@ -74,3 +74,6 @@ footer { padding-bottom: 6rem; }
   .product-info > p { margin-top: .3rem; }
 }
 
+
+.photo img { min-width: 0; min-height: 0; }
+.hero-photo img { object-fit: contain; }
