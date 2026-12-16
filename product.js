@@ -32,7 +32,8 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
 function relatedCard(product) {
   const link = document.createElement('a');
   link.className = 'detail-card';
-  link.href = '#producto/' + product.slug;
+  link.dataset.route = '/producto/' + product.slug;
+  link.href = routeHref(link.dataset.route);
   if (product.photo) link.append(product.photo.cloneNode());
   const name = document.createElement('span');
   name.textContent = product.name;
@@ -46,6 +47,9 @@ function showProduct(product) {
   const view = document.querySelector('#product-template').content.cloneNode(true);
   detail.replaceChildren(view);
   detail.querySelector('h1').textContent = product.name;
+  const back = detail.querySelector('.detail-back');
+  back.dataset.route = categoryRoutes[selectedCategory];
+  back.href = routeHref(back.dataset.route);
   detail.querySelector('.detail-summary').textContent = product.description || 'Detalles comerciales pendientes de confirmar.';
   detail.querySelector('[data-description]').textContent = product.description || pending;
   detail.querySelector('[data-benefits]').textContent = product.benefits || pending;
@@ -329,10 +333,10 @@ checkout.querySelector('[data-edit-cart]').addEventListener('click', openCart);
 cartPanel.querySelector('.cart-checkout').addEventListener('click', () => {
   if (!demoCart.size) return;
   cartPanel.close();
-  if (location.hash === '#finalizar-pedido') {
+  if (currentPath() === '/checkout') {
     checkout.querySelector('h1').focus();
   } else {
-    location.hash = 'finalizar-pedido';
+    goTo('/checkout');
   }
 });
 
@@ -380,7 +384,7 @@ confirmButton.addEventListener('click', () => {
   orderForm.reset();
   demoCart.clear();
   updateCart();
-  location.hash = 'pedido-demo';
+  goTo('/pedido-demo');
 });
 
 renderCart();
@@ -427,13 +431,13 @@ function dismissSearch() {
 }
 
 searchToggle.addEventListener('click', () => {
-  if (!searchPanel.hidden && !listing.hidden) {
+  if (!searchPanel.hidden && !catalogPage.hidden) {
     dismissSearch();
     return;
   }
   searchPanel.hidden = false;
   searchToggle.setAttribute('aria-expanded', 'true');
-  if (location.hash !== '#catalogo') location.hash = 'catalogo';
+  if (catalogPage.hidden) goTo(categoryRoutes[selectedCategory]);
   else searchInput.focus();
 });
 searchInput.addEventListener('input', filterCatalog);
@@ -455,56 +459,14 @@ function selectCategory(category) {
 }
 
 for (const button of categoryButtons) {
-  button.addEventListener('click', () => selectCategory(button.dataset.categoryFilter));
+  button.addEventListener('click', () => goTo(categoryRoutes[button.dataset.categoryFilter]));
 }
 for (const link of document.querySelectorAll('[data-category-entry]')) {
-  link.addEventListener('click', () => {
-    searchInput.value = '';
-    selectCategory(link.dataset.categoryEntry);
-  });
+  link.addEventListener('click', () => { searchInput.value = ''; });
 }
-filterCatalog();
-
-const homeTitle = document.title;
-function navigate() {
-  const wasOrderPage = !checkout.hidden || !confirmation.hidden;
-  checkout.hidden = true;
-  confirmation.hidden = true;
-  const orderPage = location.hash === '#finalizar-pedido' ? checkout
-    : location.hash === '#pedido-demo' && hasConfirmation ? confirmation : null;
-  if (orderPage) {
-    listing.hidden = true;
-    detail.hidden = true;
-    orderPage.hidden = false;
-    if (orderPage === checkout) renderCheckout();
-    const heading = orderPage.querySelector('h1');
-    document.title = heading.textContent + ' · OHANA';
-    heading.focus();
-    window.scrollTo(0, 0);
-    return;
-  }
-  const product = products.get(location.hash.slice('#producto/'.length));
-  if (location.hash.startsWith('#producto/') && product) {
-    showProduct(product);
-    return;
-  }
-  const wasDetail = !detail.hidden;
-  detail.hidden = true;
-  listing.hidden = false;
-  document.title = homeTitle;
-  if (wasDetail || wasOrderPage) {
-    const target = document.getElementById(location.hash.slice(1)) || catalog;
-    target.scrollIntoView();
-  }
-  if (location.hash === '#catalogo' && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
-}
-
-window.addEventListener('hashchange', navigate);
-navigate();
-
 
 const accountPanel = document.querySelector('#account-panel');
-const accountHeading = accountPanel.querySelector('h2');
+const accountHeading = accountPanel.querySelector('h1');
 const accountStatus = accountPanel.querySelector('.account-status');
 const accountMethods = accountPanel.querySelector('.account-methods');
 const checkoutAccount = document.querySelector('#checkout-account');
@@ -518,6 +480,7 @@ const accountTitles = {
   verify: 'Verificar identidad',
   session: 'Mi cuenta',
   orders: 'Mis pedidos',
+  addresses: 'Mis direcciones',
   'order-detail': 'Detalle del pedido',
 };
 let demoSignedIn = false;
@@ -526,7 +489,7 @@ let accountOrders = [];
 const demoCode = '123456';
 
 function resetAccountForms() {
-  for (const form of accountPanel.querySelectorAll('form')) {
+  for (const form of accountPanel.querySelectorAll('form[data-account-view]')) {
     form.reset();
     for (const field of form.querySelectorAll('input')) field.setCustomValidity('');
   }
@@ -541,52 +504,55 @@ function showAccountView(view, message = '') {
   }
   const back = accountPanel.querySelector('#account-back');
   back.hidden = view === 'menu' || view === 'session';
-  back.dataset.accountReturn = view === 'order-detail' ? 'orders' : view === 'orders' ? 'session' : 'menu';
+  back.dataset.accountReturn = view === 'order-detail' ? 'orders' : ['orders', 'addresses'].includes(view) ? 'session' : 'menu';
   back.textContent = view === 'order-detail' ? '← Volver a Mis pedidos' : '← Volver a Mi cuenta';
   if (view === 'orders') renderAccountOrders();
+  if (view === 'addresses') renderAddresses();
   accountHeading.textContent = accountTitles[view];
   accountStatus.textContent = message;
-  if (accountPanel.open) accountHeading.focus();
+  if (!accountPanel.hidden) accountHeading.focus({ preventScroll: true });
 }
 
 function setDemoSession(signedIn, message, newCustomer = false) {
   demoSignedIn = signedIn;
   accountOrders = signedIn && !newCustomer ? exampleOrders() : [];
+  savedAddresses = [];
+  savedAddressForm.reset();
+  accountPanel.querySelector('.saved-addresses').replaceChildren();
   accountPanel.querySelector('.account-orders').replaceChildren();
   const historyDetail = accountPanel.querySelector('[data-account-view=order-detail]');
   for (const field of historyDetail.querySelectorAll('[data-history-number], [data-history-state], [data-history-purchased], [data-history-delivery], [data-history-address], [data-history-payment], [data-history-summary]')) {
     field.replaceChildren();
   }
   checkoutAccount.textContent = signedIn ? 'Mi cuenta · Sesión de prueba' : 'Iniciar sesión';
-  showAccountView(signedIn ? 'session' : 'menu', message);
+  if (signedIn) renderAccountRoute(currentPath(), message);
+  else {
+    if (currentPath() !== '/mi-cuenta') goTo('/mi-cuenta');
+    showAccountView('menu', message);
+  }
 }
 
+let accountReturn = '/';
+let accountFromCheckout = false;
 for (const button of document.querySelectorAll('[data-open-account]')) {
   button.addEventListener('click', () => {
-    if (accountPanel.open) return;
-    const guestView = button === checkoutAccount ? 'email' : 'menu';
-    showAccountView(demoSignedIn ? 'session' : guestView);
-    accountPanel.showModal();
-    accountHeading.focus();
+    if (!currentPath().startsWith('/mi-cuenta')) accountReturn = currentPath();
+    accountFromCheckout = button === checkoutAccount;
+    goTo('/mi-cuenta');
   });
 }
-
-accountPanel.querySelector('#account-close').addEventListener('click', () => accountPanel.close());
-accountPanel.addEventListener('close', () => {
-  if (accountPanel.open) return;
-  resetAccountForms();
-  accountStatus.textContent = '';
-});
-
+accountPanel.querySelector('#account-close').addEventListener('click', () => goTo(accountReturn));
 accountPanel.querySelector('#account-back').addEventListener('click', event => {
-  showAccountView(event.currentTarget.dataset.accountReturn);
+  const view = event.currentTarget.dataset.accountReturn;
+  if (view === 'orders' || view === 'session') goTo(view === 'orders' ? '/mi-cuenta/pedidos' : '/mi-cuenta');
+  else showAccountView(view);
 });
 
 for (const button of accountPanel.querySelectorAll('[data-account-next]')) {
   button.addEventListener('click', () => showAccountView(button.dataset.accountNext));
 }
 
-for (const form of accountPanel.querySelectorAll('form')) {
+for (const form of accountPanel.querySelectorAll('form[data-account-view]')) {
   const action = form.querySelector('[data-account-action]');
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', event => {
@@ -692,7 +658,7 @@ function renderAccountOrders() {
     row.querySelector('[data-history-total]').textContent = currency.format(total);
     const button = row.querySelector('button');
     button.setAttribute('aria-label', 'Ver detalle de ' + order.number);
-    button.addEventListener('click', () => showOrderDetail(order));
+    button.addEventListener('click', () => goTo('/mi-cuenta/pedidos/' + order.number));
     list.append(row);
   }
 }
@@ -708,3 +674,162 @@ function showOrderDetail(order) {
   orderSummary(section.querySelector('[data-history-summary]'), order.lines, order.shipping);
   showAccountView('order-detail');
 }
+
+const categoryRoutes = {
+  todos: '/productos',
+  jabones: '/productos/jabones',
+  cuerpo: '/productos/cuidado-facial-corporal',
+  cabello: '/productos/cuidado-capilar',
+  desodorantes: '/productos/desodorantes',
+};
+const catalogPage = document.querySelector('#catalogo');
+const staticPages = new Map([
+  ['/', listing],
+  ['/nuestra-esencia', document.querySelector('#esencia')],
+  ['/contacto', document.querySelector('#contact-page')],
+  ['/puntos-de-venta', document.querySelector('#locations-page')],
+  ['/checkout', checkout],
+  ['/pedido-demo', confirmation],
+]);
+const missingPage = document.querySelector('#missing-page');
+const routePages = [...staticPages.values(), catalogPage, detail, accountPanel, missingPage];
+const embeddedPreview = document.querySelector('meta[name=ohana-embedded-preview]') !== null;
+const metadata = JSON.parse(document.querySelector('#route-metadata').textContent);
+const metaDescription = document.querySelector('meta[name=description]');
+const menuLinks = [...document.querySelectorAll('.header nav [data-route]')];
+const savedAddressForm = document.querySelector('#saved-address-form');
+let savedAddresses = [];
+
+function renderAddresses() {
+  const list = accountPanel.querySelector('.saved-addresses');
+  list.replaceChildren();
+  if (!savedAddresses.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'Aún no tienes direcciones guardadas.';
+    list.append(empty);
+  }
+  savedAddresses.forEach((address, index) => {
+    const item = document.createElement('li');
+    const text = document.createElement('span');
+    text.textContent = [address.label, address.street, address.city].join(' · ');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'order-link';
+    remove.textContent = 'Eliminar';
+    remove.setAttribute('aria-label', 'Eliminar dirección ' + address.label);
+    remove.addEventListener('click', () => {
+      savedAddresses.splice(index, 1);
+      renderAddresses();
+      savedAddressForm.elements.label.focus();
+    });
+    item.append(text, remove);
+    list.append(item);
+  });
+}
+
+savedAddressForm.addEventListener('submit', event => event.preventDefault());
+savedAddressForm.addEventListener('input', event => event.target.setCustomValidity(''));
+document.querySelector('#save-address').addEventListener('click', () => {
+  if (!demoSignedIn) return;
+  const address = Object.fromEntries([...savedAddressForm.querySelectorAll('input')].map(field => {
+    field.setCustomValidity(field.value.trim() ? '' : 'Completa este campo.');
+    return [field.name, field.value.trim()];
+  }));
+  if (!savedAddressForm.reportValidity()) return;
+  savedAddresses.push(address);
+  renderAddresses();
+  savedAddressForm.reset();
+  accountStatus.textContent = 'Dirección guardada durante esta sesión.';
+});
+
+function renderAccountRoute(path, message = '') {
+  accountPanel.querySelector('#account-close').textContent = accountReturn === '/checkout' ? 'Volver al pedido' : 'Volver a la tienda';
+  if (!demoSignedIn) {
+    showAccountView(accountFromCheckout || path !== '/mi-cuenta' ? 'email' : 'menu', message);
+    return;
+  }
+  if (path === '/mi-cuenta/direcciones') showAccountView('addresses', message);
+  else if (path.startsWith('/mi-cuenta/pedidos/')) {
+    const order = accountOrders.find(item => item.number === path.split('/').at(-1));
+    if (order) showOrderDetail(order);
+    else showAccountView('orders', 'El pedido no está disponible en esta sesión.');
+  } else showAccountView(path === '/mi-cuenta/pedidos' ? 'orders' : 'session', message);
+}
+
+function currentPath() {
+  const path = embeddedPreview ? location.hash.slice(1) : location.pathname;
+  return path.replace(/\/+$/, '') || '/';
+}
+
+function routeHref(path) {
+  return embeddedPreview ? '#' + path : path;
+}
+
+function goTo(path) {
+  if (currentPath() !== path) {
+    if (embeddedPreview) {
+      location.hash = path;
+      return;
+    }
+    history.pushState(null, '', path);
+  }
+  navigate();
+}
+
+function navigate() {
+  const path = currentPath();
+  if (!accountPanel.hidden && !path.startsWith('/mi-cuenta')) resetAccountForms();
+  for (const page of routePages) page.hidden = true;
+  const category = Object.keys(categoryRoutes).find(key => categoryRoutes[key] === path);
+  const product = path.startsWith('/producto/') ? products.get(path.slice('/producto/'.length)) : null;
+  const accountRoute = /^\/mi-cuenta(?:\/direcciones|\/pedidos(?:\/[\w-]+)?)?$/.test(path);
+  let page = staticPages.get(path) || missingPage;
+  if (path === '/pedido-demo' && !hasConfirmation) page = checkout;
+  if (category) page = catalogPage;
+  if (product) page = detail;
+  if (accountRoute) page = accountPanel;
+  page.hidden = false;
+  if (category) {
+    selectCategory(category);
+    catalogPage.querySelector('h1').textContent = category === 'todos' ? 'Productos' : categoriesById.get(category);
+  }
+  if (product) showProduct(product);
+  if (page === checkout) renderCheckout();
+  if (accountRoute) renderAccountRoute(path);
+  const heading = page.querySelector('h1');
+  const pageMeta = metadata[path] || (accountRoute ? metadata['/mi-cuenta'] : null);
+  document.title = pageMeta ? pageMeta[0] : (heading?.textContent || 'OHANA') + ' · OHANA';
+  metaDescription.content = pageMeta ? pageMeta[1] : metadata['/'][1];
+  const menuPath = category || product ? '/productos' : path;
+  for (const link of menuLinks) {
+    if (link.dataset.route === menuPath) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.querySelector('.skip').href = '#' + page.id;
+  window.scrollTo(0, 0);
+  if (category && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
+  else heading?.focus({ preventScroll: true });
+}
+
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[data-route]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  goTo(link.dataset.route);
+});
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  const page = routePages.find(section => !section.hidden);
+  const heading = page.querySelector('h1');
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus();
+    heading.scrollIntoView({ block: 'start' });
+  }
+});
+if (embeddedPreview) window.addEventListener('hashchange', navigate);
+else {
+  history.scrollRestoration = 'manual';
+  window.addEventListener('popstate', navigate);
+}
+navigate();

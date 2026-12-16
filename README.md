@@ -6,7 +6,13 @@ Vista previa del catálogo con productos y precios ficticios. La página es inde
 
 Con Node.js instalado, ejecuta `node scripts/preview.mjs` desde la carpeta `ohana-web` y abre [http://127.0.0.1:4177/](http://127.0.0.1:4177/). Mantén la terminal abierta durante la revisión. La dirección solo funciona en la computadora donde se ejecuta el comando.
 
-Después de actualizar la copia local del repositorio, recarga la misma URL. El servidor vuelve a leer los archivos en cada solicitud. Si cerraste la terminal, vuelve a ejecutar el comando. Usa Ctrl+C para detener el servidor.
+Después de actualizar la copia local del repositorio, recarga la misma URL. Si cambiaste la estructura de `index.html`, reinicia el servidor. Si cerraste la terminal, vuelve a ejecutar el comando. Usa Ctrl+C para detener el servidor.
+
+## Rutas y publicación
+
+El servidor local permite abrir directamente rutas como `/productos/jabones` y `/producto/tallow` y devuelve el título y la descripción de cada página. La navegación dentro de una pestaña conserva el carrito, la sesión de prueba y el borrador del pedido. El HTML independiente de Biblioteca utiliza las mismas rutas después de `#`.
+
+El entorno de demostración incluye `noindex` en el HTML y en la respuesta HTTP. Para publicar, el alojamiento debe servir el HTML de la ruta solicitada, usar su título y descripción y permitir el rastreo únicamente de las páginas públicas. Las rutas de cuenta, checkout y confirmación deben conservar `noindex`. Las URLs canónicas y el sitemap se pueden configurar con el dominio definitivo.
 
 ## Validación en ohana-dev
 
