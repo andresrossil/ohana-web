@@ -14,19 +14,30 @@ const tallow = {
   ],
 };
 
+function catalogPrice(variants) {
+  const prices = [...new Set(variants.map(variant => variant.price).filter(Number.isFinite))];
+  if (!prices.length) return 'Precio por confirmar';
+  const price = currency.format(Math.min(...prices));
+  return prices.length > 1 ? 'Desde ' + price : price;
+}
+
 for (const card of catalog.querySelectorAll('article[data-product]')) {
   const slug = card.dataset.product;
   const name = card.querySelector('h3').textContent;
   const photo = card.querySelector('img');
-  const price = Number(card.querySelector('.product-info > p')?.textContent.trim().slice(1)) || null;
-  products.set(slug, {
+  const priceLabel = card.querySelector('[data-catalog-price]');
+  const price = priceLabel.dataset.catalogPrice === '' ? null : Number(priceLabel.dataset.catalogPrice);
+  const product = {
     slug,
     name,
     photo,
     photos: [...card.querySelectorAll('figure img')],
-    variants: [{ name: card.querySelector('.product-info div p')?.textContent || 'Presentación por confirmar', price }],
+    variants: [{ name: card.dataset.presentation || 'Presentación por confirmar', price }],
     ...(slug === 'tallow' ? tallow : {}),
-  });
+  };
+  products.set(slug, product);
+  priceLabel.textContent = catalogPrice(product.variants);
+  card.querySelector('.catalog-availability').hidden = !product.variants.some(variant => Number.isFinite(variant.price));
 }
 
 function relatedCard(product) {
@@ -798,7 +809,6 @@ function navigate() {
   page.hidden = false;
   if (category) {
     selectCategory(category);
-    catalogPage.querySelector('h1').textContent = category === 'todos' ? 'Productos' : categoriesById.get(category);
   }
   if (product) showProduct(product);
   if (page === checkout) renderCheckout();

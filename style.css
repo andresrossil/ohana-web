@@ -351,3 +351,20 @@ main[hidden] { display: none; }
 @media (max-width: 700px) {
   .contact-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.catalog .products { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 1.9rem); }
+.catalog .card-photo .photo { aspect-ratio: 1; overflow: hidden; }
+.catalog .card-photo .photo img { object-fit: cover; transition: transform 180ms ease; }
+.catalog .product-info { display: grid; justify-content: start; gap: .18rem; padding-block: .6rem .75rem; }
+.catalog .product-info h3 { font-size: clamp(1rem, 1.6vw, 1.35rem); }
+.catalog .product-info > p { margin: 0; }
+.catalog .product-info .catalog-availability { font-size: .74rem; color: var(--muted); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .catalog .card-photo:hover img { transform: scale(1.035); }
+}
+@media (max-width: 1023px) {
+  .catalog .products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .catalog .products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
