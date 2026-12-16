@@ -192,6 +192,7 @@ function renderCart() {
   cartList.replaceChildren(rows);
   cartPanel.querySelector('.cart-empty').hidden = demoCart.size > 0;
   cartPanel.querySelector('#cart-total').textContent = currency.format(subtotal);
+  cartPanel.querySelector('.cart-checkout').disabled = demoCart.size === 0;
   const badge = cartToggle.querySelector('.cart-badge');
   badge.textContent = units;
   badge.hidden = units === 0;
@@ -205,6 +206,7 @@ function updateCart() {
     // Keep the current cart usable if storage is blocked or full.
   }
   renderCart();
+  if (!checkout.hidden) renderCheckout();
 }
 
 function openCart() {
@@ -255,9 +257,143 @@ cartList.addEventListener('click', (event) => {
   const sameButton = row?.querySelector('[data-cart-action=' + action + ']:enabled');
   (sameButton || row?.querySelector('[data-cart-action=increase]') || cartList.querySelector('[data-cart-action=remove]') || cartPanel.querySelector('.cart-close')).focus();
 });
+
+const checkout = document.querySelector('#checkout');
+const confirmation = document.querySelector('#order-confirmation');
+const orderForm = checkout.querySelector('form');
+const confirmButton = checkout.querySelector('#confirm-order');
+const shippingRate = 30;
+let hasConfirmation = false;
+const departments = [
+  'Alta Verapaz', 'Baja Verapaz', 'Chimaltenango', 'Chiquimula', 'El Progreso',
+  'Escuintla', 'Guatemala', 'Huehuetenango', 'Izabal', 'Jalapa', 'Jutiapa',
+  'Petén', 'Quetzaltenango', 'Quiché', 'Retalhuleu', 'Sacatepéquez',
+  'San Marcos', 'Santa Rosa', 'Sololá', 'Suchitepéquez', 'Totonicapán', 'Zacapa',
+];
+for (const department of departments) {
+  orderForm.elements.department.add(new Option(department, department));
+}
+
+function deliveryDates(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Guatemala', year: 'numeric', month: 'numeric', day: 'numeric',
+  }).formatToParts(now);
+  const calendar = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
+  const day = new Date(Date.UTC(calendar.year, calendar.month - 1, calendar.day));
+  const today = day.toISOString().slice(0, 10);
+  day.setUTCDate(day.getUTCDate() + 1);
+  if (day.getUTCDay() === 0) day.setUTCDate(day.getUTCDate() + 1);
+  return { today, suggested: day.toISOString().slice(0, 10) };
+}
+
+function orderSummary(target) {
+  if (!demoCart.size) {
+    target.textContent = 'Tu carrito está vacío.';
+    return;
+  }
+  const view = document.querySelector('#order-summary-template').content.cloneNode(true);
+  const items = view.querySelector('.order-items');
+  let subtotal = 0;
+  for (const [key, quantity] of demoCart) {
+    const { product, variant } = cartProduct(key);
+    const item = document.querySelector('#order-item-template').content.firstElementChild.cloneNode(true);
+    if (product.photo) {
+      const thumbnail = product.photo.cloneNode();
+      thumbnail.alt = '';
+      item.querySelector('.cart-thumbnail').append(thumbnail);
+    }
+    item.querySelector('h3').textContent = product.name;
+    item.querySelector('[data-variant]').textContent = variant.name;
+    item.querySelector('[data-unit-price]').textContent = quantity + ' × ' + currency.format(variant.price) + ' por unidad';
+    const amount = quantity * variant.price;
+    item.querySelector('[data-line-total]').textContent = currency.format(amount);
+    subtotal += amount;
+    items.append(item);
+  }
+  view.querySelector('[data-subtotal]').textContent = currency.format(subtotal);
+  view.querySelector('[data-shipping]').textContent = currency.format(shippingRate);
+  view.querySelector('[data-total]').textContent = currency.format(subtotal + shippingRate);
+  target.replaceChildren(view);
+}
+
+function renderCheckout() {
+  const dateField = orderForm.elements.deliveryDate;
+  const dates = deliveryDates();
+  dateField.min = dates.today;
+  if (!dateField.value) dateField.value = dates.suggested;
+  confirmButton.disabled = !demoCart.size;
+  orderSummary(checkout.querySelector('[data-order-summary]'));
+}
+
+checkout.querySelector('[data-edit-cart]').addEventListener('click', openCart);
+cartPanel.querySelector('.cart-checkout').addEventListener('click', () => {
+  if (!demoCart.size) return;
+  cartPanel.close();
+  if (location.hash === '#finalizar-pedido') {
+    checkout.querySelector('h1').focus();
+  } else {
+    location.hash = 'finalizar-pedido';
+  }
+});
+
+orderForm.addEventListener('input', (event) => {
+  event.target.setCustomValidity('');
+});
+orderForm.addEventListener('submit', (event) => event.preventDefault());
+confirmButton.addEventListener('click', () => {
+  if (!demoCart.size) return;
+  const fields = orderForm.elements;
+  for (const name of ['fullName', 'municipality', 'address']) {
+    fields[name].setCustomValidity(fields[name].value.trim() ? '' : 'Completa este campo.');
+  }
+  const phone = fields.phone.value.trim();
+  const digits = phone.replace(/\D/g, '');
+  fields.phone.setCustomValidity(/^\+?[\d\s()-]+$/.test(phone) && digits.length >= 8 && digits.length <= 15
+    ? '' : 'Ingresa un número de WhatsApp válido.');
+  fields.deliveryDate.min = deliveryDates().today;
+  if (!orderForm.reportValidity()) return;
+
+  const address = [
+    fields.address.value.trim(),
+    fields.zone.value.trim() && 'Zona ' + fields.zone.value.trim().replace(/^zona\s+/i, ''),
+    fields.municipality.value.trim(),
+    fields.department.value,
+    fields.instructions.value.trim(),
+  ].filter(Boolean).join(', ');
+  const requested = new Date(fields.deliveryDate.value + 'T12:00:00Z');
+  confirmation.querySelector('[data-reference]').textContent = 'DEMO-' + Date.now().toString(36).toUpperCase();
+  confirmation.querySelector('[data-delivery-address]').textContent = address;
+  confirmation.querySelector('[data-delivery-date]').textContent = new Intl.DateTimeFormat('es-GT', {
+    dateStyle: 'long', timeZone: 'America/Guatemala',
+  }).format(requested);
+  confirmation.querySelector('[data-payment]').textContent = fields.payment.value;
+  orderSummary(confirmation.querySelector('[data-order-summary]'));
+  hasConfirmation = true;
+  orderForm.reset();
+  demoCart.clear();
+  updateCart();
+  location.hash = 'pedido-demo';
+});
+
 renderCart();
 const homeTitle = document.title;
 function navigate() {
+  const wasOrderPage = !checkout.hidden || !confirmation.hidden;
+  checkout.hidden = true;
+  confirmation.hidden = true;
+  const orderPage = location.hash === '#finalizar-pedido' ? checkout
+    : location.hash === '#pedido-demo' && hasConfirmation ? confirmation : null;
+  if (orderPage) {
+    listing.hidden = true;
+    detail.hidden = true;
+    orderPage.hidden = false;
+    if (orderPage === checkout) renderCheckout();
+    const heading = orderPage.querySelector('h1');
+    document.title = heading.textContent + ' · OHANA';
+    heading.focus();
+    window.scrollTo(0, 0);
+    return;
+  }
   const product = products.get(location.hash.slice('#producto/'.length));
   if (location.hash.startsWith('#producto/') && product) {
     showProduct(product);
@@ -267,7 +403,7 @@ function navigate() {
   detail.hidden = true;
   listing.hidden = false;
   document.title = homeTitle;
-  if (wasDetail) {
+  if (wasDetail || wasOrderPage) {
     const target = document.getElementById(location.hash.slice(1)) || catalog;
     target.scrollIntoView();
   }

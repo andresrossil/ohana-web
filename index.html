@@ -100,6 +100,79 @@
       <div class="detail-related"></div>
     </section>
   </template>
+  <main class="shell order-page" id="checkout" hidden>
+    <button type="button" class="order-link" data-edit-cart>← Volver al carrito</button>
+    <h1 tabindex="-1">Finalizar pedido</h1>
+    <p class="order-note">Demostración · Pedido como invitado</p>
+    <div class="order-grid">
+      <form class="order-form">
+        <fieldset>
+          <legend>Datos del cliente</legend>
+          <label class="order-wide">Nombre completo<input name="fullName" autocomplete="name" required></label>
+          <label>Número de WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
+          <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
+          <button type="button" class="order-link order-wide" disabled>Iniciar sesión · Próximamente</button>
+        </fieldset>
+        <fieldset>
+          <legend>Información de entrega</legend>
+          <label>Departamento<select name="department" autocomplete="address-level1" required><option value="">Selecciona un departamento</option></select></label>
+          <label>Municipio<input name="municipality" autocomplete="address-level2" required></label>
+          <label>Zona (si aplica)<input name="zone"></label>
+          <label>Fecha solicitada de entrega<input name="deliveryDate" type="date" required></label>
+          <label class="order-wide">Dirección de entrega<input name="address" autocomplete="street-address" required></label>
+          <label class="order-wide">Indicaciones adicionales<textarea name="instructions" rows="2"></textarea></label>
+        </fieldset>
+        <fieldset class="order-payment">
+          <legend>Forma de pago</legend>
+          <label><input name="payment" type="radio" value="Efectivo" required> Efectivo</label>
+          <label><input name="payment" type="radio" value="Transferencia bancaria" required> Transferencia bancaria</label>
+        </fieldset>
+      </form>
+      <aside class="order-summary" aria-labelledby="checkout-summary-title">
+        <h2 id="checkout-summary-title">Resumen del pedido</h2>
+        <div data-order-summary></div>
+        <button type="button" class="order-primary" id="confirm-order">Confirmar pedido</button>
+      </aside>
+    </div>
+  </main>
+  <main class="shell order-page" id="order-confirmation" hidden>
+    <h1 tabindex="-1">Gracias por tu pedido de prueba</h1>
+    <p class="order-note">Demostración. No se generó ningún pedido real.</p>
+    <p class="order-reference">Referencia ficticia <strong data-reference></strong></p>
+    <div class="order-grid">
+      <section class="order-delivery" aria-labelledby="confirmation-delivery-title">
+        <h2 id="confirmation-delivery-title">Entrega y pago</h2>
+        <dl>
+          <dt>Dirección</dt><dd data-delivery-address></dd>
+          <dt>Fecha solicitada</dt><dd data-delivery-date></dd>
+          <dt>Forma de pago</dt><dd data-payment></dd>
+        </dl>
+        <div class="order-actions">
+          <a class="order-primary" href="#catalogo">Regresar a la tienda</a>
+          <a class="text-link" href="https://wa.me/50254532326" target="_blank" rel="noopener noreferrer">Contactar a OHANA por WhatsApp</a>
+        </div>
+      </section>
+      <section class="order-summary" aria-labelledby="confirmation-summary-title">
+        <h2 id="confirmation-summary-title">Resumen del pedido</h2>
+        <div data-order-summary></div>
+      </section>
+    </div>
+  </main>
+  <template id="order-summary-template">
+    <ul class="order-items"></ul>
+    <dl class="order-totals">
+      <div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+      <div><dt>Envío de demostración</dt><dd data-shipping></dd></div>
+      <div><dt>Total</dt><dd data-total></dd></div>
+    </dl>
+  </template>
+  <template id="order-item-template">
+    <li class="order-item">
+      <div class="cart-thumbnail" aria-hidden="true"></div>
+      <div><h3></h3><p data-variant></p><p data-unit-price></p></div>
+      <strong data-line-total></strong>
+    </li>
+  </template>
   <footer class="shell" id="contacto">
     <div><h2>Contacto</h2><p>Guatemala</p><a href="https://wa.me/50254532326">WhatsApp Business · +502 5453 2326</a></div>
     <p class="footer-note">Vista previa. El carrito es de demostración.</p>
@@ -119,7 +192,6 @@
       <p class="cart-subtotal"><span>Subtotal</span><strong id="cart-total" aria-live="polite">Q0.00</strong></p>
       <p>El costo de envío se calculará más adelante.</p>
       <button type="button" class="cart-checkout" disabled>Finalizar pedido</button>
-      <p class="cart-demo-note">Finalización pendiente en esta demostración.</p>
       <button type="button" class="cart-continue" data-cart-close>Continuar comprando</button>
     </div>
   </dialog>
