@@ -840,3 +840,33 @@ else {
   window.addEventListener('popstate', navigate);
 }
 navigate();
+
+const contactForm = document.querySelector('.contact-form');
+const contactSend = contactForm.querySelector('#contact-send');
+const contactStatus = contactForm.querySelector('.contact-status');
+
+function simulateContactSubmission() {
+  contactStatus.textContent = '';
+  for (const name of ['fullName', 'subject', 'message']) {
+    const field = contactForm.elements[name];
+    field.setCustomValidity(field.value.trim() ? '' : 'Completa este campo.');
+  }
+  if (!contactForm.reportValidity()) return;
+  contactForm.reset();
+  contactStatus.textContent = 'Envío simulado. No se envió ningún mensaje ni se guardaron tus datos.';
+}
+
+contactForm.addEventListener('input', event => {
+  event.target.setCustomValidity('');
+  contactStatus.textContent = '';
+});
+contactForm.addEventListener('submit', event => {
+  event.preventDefault();
+  simulateContactSubmission();
+});
+contactSend.addEventListener('click', simulateContactSubmission);
+contactForm.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.target.tagName !== 'INPUT') return;
+  event.preventDefault();
+  simulateContactSubmission();
+});

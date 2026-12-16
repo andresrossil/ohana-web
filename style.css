@@ -335,3 +335,19 @@ main[hidden] { display: none; }
   .essence-editorial { grid-template-columns: minmax(0, 1fr); }
   .site-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.contact-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; gap: clamp(1.5rem, 6vw, 5.5rem); }
+.contact-intro h1 { margin-top: 0; font-size: clamp(2rem, 3.4vw, 3.15rem); }
+.contact-intro p { max-width: 40ch; margin-bottom: .55rem; }
+.contact-links { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; margin-top: 1rem; }
+.contact-form { display: grid; gap: .7rem; width: 100%; max-width: 32rem; }
+.contact-form p { color: var(--muted); font-size: .85rem; }
+.contact-form label { display: grid; gap: .2rem; font-size: .88rem; }
+.contact-form :is(input, textarea) { width: 100%; min-width: 0; min-height: 2.5rem; border: 1px solid var(--line); border-radius: 0; background: var(--cream); color: var(--ink); padding: .42rem .55rem; font: inherit; }
+.contact-form textarea { resize: vertical; }
+.contact-form .order-primary { justify-self: start; }
+.contact-form .contact-status { color: var(--terracotta); }
+.contact-status:empty { display: none; }
+@media (max-width: 700px) {
+  .contact-grid { grid-template-columns: minmax(0, 1fr); }
+}
