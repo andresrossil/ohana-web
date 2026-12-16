@@ -18,7 +18,7 @@
       <div class="header-tools" aria-label="Funciones pendientes">
         <button type="button" disabled aria-label="Búsqueda pendiente" title="Búsqueda pendiente"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button>
         <button type="button" disabled aria-label="Cuenta pendiente" title="Cuenta pendiente"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2"/></svg></button>
-        <button type="button" disabled aria-label="Carrito pendiente" title="Carrito pendiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l1 11H4zM9 10V7a3 3 0 0 1 6 0v3"/></svg></button>
+        <button type="button" id="cart-toggle" aria-label="Mi carrito" aria-haspopup="dialog" aria-controls="cart-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l1 11H4zM9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="cart-badge" hidden>0</span></button>
       </div>
     </div>
   </header>
@@ -84,7 +84,6 @@
           </div>
           <p class="detail-availability"></p>
           <button type="submit">Agregar al carrito</button>
-          <p role="status" aria-live="polite"></p>
         </form>
         <div class="detail-sections">
           <details open><summary>Descripción</summary><p data-description>Información pendiente de confirmar.</p></details>
@@ -106,6 +105,42 @@
     <p class="footer-note">Vista previa. El carrito es de demostración.</p>
   </footer>
   <a class="whatsapp" href="https://wa.me/50254532326" aria-label="Contactar a OHANA por WhatsApp Business"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.4-1.4A9.8 9.8 0 1 0 12 2Zm0 17.9a8 8 0 0 1-4.2-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.1 8.1 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.1-.3.2-.5.1a6.5 6.5 0 0 1-3-2.6c-.2-.3.2-.4.6-1 .1-.2.1-.3 0-.5l-.8-1.8c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.3-.3.3-.8.8-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg></a>
+  <dialog class="cart-panel" id="cart-panel" aria-labelledby="cart-title">
+    <header class="cart-header">
+      <h2 id="cart-title">Mi carrito</h2>
+      <button type="button" class="cart-close" data-cart-close aria-label="Cerrar carrito" autofocus>×</button>
+    </header>
+    <div class="cart-items">
+      <p class="cart-empty">Tu carrito está vacío.</p>
+      <ul class="cart-list" aria-label="Productos en el carrito"></ul>
+    </div>
+    <div class="cart-summary">
+      <p class="cart-subtotal"><span>Subtotal</span><strong id="cart-total" aria-live="polite">Q0.00</strong></p>
+      <p>El costo de envío se calculará más adelante.</p>
+      <button type="button" class="cart-checkout" disabled>Finalizar pedido</button>
+      <p class="cart-demo-note">Finalización pendiente en esta demostración.</p>
+      <button type="button" class="cart-continue" data-cart-close>Continuar comprando</button>
+    </div>
+  </dialog>
+  <template id="cart-line-template">
+    <li class="cart-line">
+      <div class="cart-thumbnail" aria-hidden="true"></div>
+      <div class="cart-line-info">
+        <h3></h3>
+        <p class="cart-variant"></p>
+        <p class="cart-unit-price"></p>
+        <div class="cart-line-actions">
+          <div class="quantity-control cart-quantity">
+            <button type="button" data-cart-action="decrease" aria-label="Reducir cantidad">−</button>
+            <span class="cart-units"></span>
+            <button type="button" data-cart-action="increase" aria-label="Aumentar cantidad">+</button>
+          </div>
+          <button type="button" class="cart-remove" data-cart-action="remove">Eliminar</button>
+        </div>
+      </div>
+      <strong class="cart-line-total"></strong>
+    </li>
+  </template>
   <script src="product.js" defer></script>
 </body>
 </html>

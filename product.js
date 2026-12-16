@@ -107,25 +107,26 @@ function showProduct(product) {
     });
   }
   updateQuantity();
-  const status = form.querySelector('[role=status]');
   function updateVariant() {
     const variant = product.variants[currentVariant()];
     detail.querySelector('.detail-price').textContent = variant.price === null ? 'Precio por confirmar' : currency.format(variant.price);
     detail.querySelector('[data-ingredients]').textContent = variant.ingredients || pending;
     detail.querySelector('.detail-availability').textContent = variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración';
     form.querySelector('[type=submit]').disabled = variant.price === null;
-    status.textContent = '';
   }
   options.addEventListener('change', updateVariant);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const variant = product.variants[currentVariant()];
-    if (variant.price === null) return;
-    const quantity = form.elements.quantity.valueAsNumber;
-    const key = product.slug + '/' + currentVariant();
-    demoCart.set(key, (demoCart.get(key) || 0) + quantity);
-    const total = [...demoCart.values()].reduce((sum, count) => sum + count, 0);
-    status.textContent = `Agregado al carrito de demostración. Unidades en el carrito: ${total}.`;
+    const quantity = quantityInput.valueAsNumber;
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return;
+    const variantIndex = currentVariant();
+    if (product.variants[variantIndex].price === null) return;
+    const key = product.slug + '/' + variantIndex;
+    const updated = (demoCart.get(key) || 0) + quantity;
+    if (!Number.isSafeInteger(updated)) return;
+    demoCart.set(key, updated);
+    updateCart();
+    openCart();
   });
   updateVariant();
 
@@ -136,7 +137,95 @@ function showProduct(product) {
   window.scrollTo(0, 0);
 }
 
+const cartKey = 'ohana-demo-cart-v1';
+const cartPanel = document.querySelector('#cart-panel');
+const cartToggle = document.querySelector('#cart-toggle');
+const cartList = cartPanel.querySelector('.cart-list');
 const demoCart = new Map();
+
+function cartProduct(key) {
+  const [slug, index] = key.split('/');
+  const product = products.get(slug);
+  const variant = product?.variants[Number(index)];
+  return variant && variant.price !== null ? { product, variant } : null;
+}
+
+try {
+  const stored = JSON.parse(localStorage.getItem(cartKey) || '{}');
+  for (const [key, quantity] of Object.entries(stored || {})) {
+    if (cartProduct(key) && Number.isSafeInteger(quantity) && quantity > 0) demoCart.set(key, quantity);
+  }
+} catch {
+  // The cart remains available for this page when local storage is unavailable.
+}
+
+function renderCart() {
+  let units = 0;
+  let subtotal = 0;
+  const rows = document.createDocumentFragment();
+  for (const [key, quantity] of demoCart) {
+    const { product, variant } = cartProduct(key);
+    const line = document.querySelector('#cart-line-template').content.firstElementChild.cloneNode(true);
+    line.dataset.cartKey = key;
+    if (product.photo) {
+      const thumbnail = product.photo.cloneNode();
+      thumbnail.alt = '';
+      line.querySelector('.cart-thumbnail').append(thumbnail);
+    }
+    line.querySelector('h3').textContent = product.name;
+    line.querySelector('.cart-variant').textContent = variant.name;
+    line.querySelector('.cart-unit-price').textContent = currency.format(variant.price) + ' por unidad';
+    line.querySelector('.cart-units').textContent = quantity;
+    line.querySelector('[data-cart-action=decrease]').disabled = quantity <= 1;
+    line.querySelector('.cart-line-total').textContent = currency.format(variant.price * quantity);
+    units += quantity;
+    subtotal += variant.price * quantity;
+    rows.append(line);
+  }
+  cartList.replaceChildren(rows);
+  cartPanel.querySelector('.cart-empty').hidden = demoCart.size > 0;
+  cartPanel.querySelector('#cart-total').textContent = currency.format(subtotal);
+  const badge = cartToggle.querySelector('.cart-badge');
+  badge.textContent = units;
+  badge.hidden = units === 0;
+  cartToggle.setAttribute('aria-label', units ? 'Mi carrito, unidades: ' + units : 'Mi carrito');
+}
+
+function updateCart() {
+  try {
+    localStorage.setItem(cartKey, JSON.stringify(Object.fromEntries(demoCart)));
+  } catch {
+    // Keep the current cart usable if storage is blocked or full.
+  }
+  renderCart();
+}
+
+function openCart() {
+  if (!cartPanel.open) cartPanel.showModal();
+}
+
+cartToggle.addEventListener('click', openCart);
+for (const button of cartPanel.querySelectorAll('[data-cart-close]')) {
+  button.addEventListener('click', () => cartPanel.close());
+}
+cartList.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-cart-action]');
+  if (!button || button.disabled) return;
+  const { cartKey: key } = button.closest('[data-cart-key]').dataset;
+  const action = button.dataset.cartAction;
+  if (action === 'remove') {
+    demoCart.delete(key);
+  } else {
+    const quantity = demoCart.get(key) + (action === 'increase' ? 1 : -1);
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return;
+    demoCart.set(key, quantity);
+  }
+  updateCart();
+  const row = [...cartList.children].find((item) => item.dataset.cartKey === key);
+  const sameButton = row?.querySelector('[data-cart-action=' + action + ']:enabled');
+  (sameButton || row?.querySelector('[data-cart-action=increase]') || cartList.querySelector('[data-cart-action=remove]') || cartPanel.querySelector('.cart-close')).focus();
+});
+renderCart();
 const homeTitle = document.title;
 function navigate() {
   const product = products.get(location.hash.slice('#producto/'.length));
