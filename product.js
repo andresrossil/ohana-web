@@ -692,7 +692,9 @@ const staticPages = new Map([
   ['/pedido-demo', confirmation],
 ]);
 const missingPage = document.querySelector('#missing-page');
-const routePages = [...staticPages.values(), catalogPage, detail, accountPanel, missingPage];
+const policyPage = document.querySelector('#policy-page');
+const policyTitles = new Map([["/envios-y-entregas","Envíos y entregas"],["/cambios-y-devoluciones","Cambios y devoluciones"],["/politica-de-privacidad","Política de privacidad"],["/terminos-y-condiciones","Términos y condiciones"]]);
+const routePages = [...staticPages.values(), catalogPage, detail, accountPanel, policyPage, missingPage];
 const embeddedPreview = document.querySelector('meta[name=ohana-embedded-preview]') !== null;
 const metadata = JSON.parse(document.querySelector('#route-metadata').textContent);
 const metaDescription = document.querySelector('meta[name=description]');
@@ -788,6 +790,11 @@ function navigate() {
   if (category) page = catalogPage;
   if (product) page = detail;
   if (accountRoute) page = accountPanel;
+  const policyTitle = policyTitles.get(path);
+  if (policyTitle) {
+    page = policyPage;
+    page.querySelector('h1').textContent = policyTitle;
+  }
   page.hidden = false;
   if (category) {
     selectCategory(category);

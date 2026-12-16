@@ -310,3 +310,28 @@ main[hidden] { display: none; }
 .account-page .account-options, .account-page .account-form { max-width: 28rem; }
 .saved-addresses { list-style: none; padding: 0; }
 .saved-addresses li { display: flex; gap: .7rem; align-items: baseline; justify-content: space-between; padding-block: .4rem; border-bottom: 1px solid var(--line); }
+
+.essence-editorial { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(1.2rem, 5vw, 4rem); }
+.essence-home { border-top: 1px solid var(--line); padding-block: clamp(1.5rem, 4.5vw, 3.5rem); }
+.essence-editorial figure { min-width: 0; margin: 0; }
+.essence-editorial img { display: block; width: 100%; height: auto; }
+.essence-home img { aspect-ratio: 4 / 3; object-fit: cover; object-position: center 45%; }
+.essence-copy h1, .essence-copy h2 { margin: 0 0 .75rem; font-size: clamp(1.8rem, 3.1vw, 3rem); }
+.essence-copy p { max-width: 43ch; margin-bottom: .85rem; }
+.essence-story-close { margin-top: clamp(1.5rem, 5vw, 3.5rem); }
+.essence-story-close > p { max-width: 27ch; font: clamp(1.25rem, 2.2vw, 1.85rem)/1.25 Georgia, serif; }
+.site-footer { display: block; background: #3b2d22; color: #fbf7ef; border-top: 0; padding: clamp(1.6rem, 4vw, 3.15rem) 0 4.5rem; }
+.site-footer-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap: 1.4rem clamp(.8rem, 4vw, 3rem); }
+.site-footer h2 { font-size: clamp(1.08rem, 1.6vw, 1.35rem); margin: 0 0 .48rem; }
+.site-footer ul { display: grid; gap: .32rem; list-style: none; padding: 0; margin: 0; }
+.site-footer a, .site-footer p, .site-footer li { font-size: .84rem; }
+.site-footer a { color: #fbf7ef; text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
+.site-footer a:focus-visible { outline-color: #fbf7ef; }
+.footer-brand img { display: block; width: min(100%, 8.5rem); height: auto; filter: brightness(0) invert(1); margin-bottom: .65rem; }
+.footer-brand p, .site-footer li span { color: #ead9c9; }
+.footer-brand p { max-width: 29ch; }
+@media (max-width: 700px) {
+  .essence-editorial { grid-template-columns: minmax(0, 1fr); }
+  .site-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
