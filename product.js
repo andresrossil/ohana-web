@@ -2,14 +2,14 @@ const catalog = document.querySelector('.products');
 const detail = document.querySelector('#product-detail');
 const listing = document.querySelector('#contenido');
 const currency = new Intl.NumberFormat('es-GT', { style: 'currency', currency: 'GTQ' });
-const pending = 'Informaci�n pendiente de confirmar.';
+const pending = 'Información pendiente de confirmar.';
 const products = new Map();
 const tallow = {
   name: 'Whipped Tallow',
   description: 'Crema de sebo de res de ganado alimentado con pasto, pensada para el cuidado diario de la piel.',
-  benefits: 'Ayuda a nutrir y suavizar la piel y a mantener su hidrataci�n.',
+  benefits: 'Ayuda a nutrir y suavizar la piel y a mantener su hidratación.',
   variants: [
-    { name: 'Piel sensible', price: 85, ingredients: 'Sebo de res de ganado alimentado con pasto, aceite de jojoba y cal�ndula.' },
+    { name: 'Piel sensible', price: 85, ingredients: 'Sebo de res de ganado alimentado con pasto, aceite de jojoba y caléndula.' },
     { name: 'Piel madura', price: 85, ingredients: 'Sebo de res de ganado alimentado con pasto y aceite esencial de incienso.' },
   ],
 };
@@ -24,7 +24,7 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
     name,
     photo,
     photos: [...card.querySelectorAll('figure img')],
-    variants: [{ name: card.querySelector('.product-info div p')?.textContent || 'Presentaci�n por confirmar', price }],
+    variants: [{ name: card.querySelector('.product-info div p')?.textContent || 'Presentación por confirmar', price }],
     ...(slug === 'tallow' ? tallow : {}),
   });
 }
@@ -78,35 +78,60 @@ function showProduct(product) {
   }
 
   const form = detail.querySelector('form');
-  const select = form.elements.variant;
+  const options = form.querySelector('.variant-options');
   for (const [index, variant] of product.variants.entries()) {
-    select.add(new Option(variant.name, index));
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'variant';
+    radio.value = index;
+    radio.checked = index === 0;
+    const name = document.createElement('span');
+    name.textContent = variant.name;
+    label.append(radio, name);
+    options.append(label);
   }
+  const currentVariant = () => Number(options.querySelector(':checked').value);
+  const quantityInput = form.elements.quantity;
+  const decrease = form.querySelector('[data-quantity-step="-1"]');
+  function updateQuantity() {
+    decrease.disabled = !quantityInput.validity.valid || quantityInput.valueAsNumber <= 1;
+  }
+  quantityInput.addEventListener('input', updateQuantity);
+  for (const button of form.querySelectorAll('[data-quantity-step]')) {
+    button.addEventListener('click', () => {
+      const step = Number(button.dataset.quantityStep);
+      const quantity = quantityInput.validity.valid ? quantityInput.valueAsNumber : 0;
+      quantityInput.value = Math.max(1, quantity + step);
+      updateQuantity();
+    });
+  }
+  updateQuantity();
   const status = form.querySelector('[role=status]');
   function updateVariant() {
-    const variant = product.variants[Number(select.value)];
+    const variant = product.variants[currentVariant()];
     detail.querySelector('.detail-price').textContent = variant.price === null ? 'Precio por confirmar' : currency.format(variant.price);
     detail.querySelector('[data-ingredients]').textContent = variant.ingredients || pending;
-    detail.querySelector('.detail-availability').textContent = variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostraci�n';
-    form.querySelector('button').disabled = variant.price === null;
+    detail.querySelector('.detail-availability').textContent = variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración';
+    form.querySelector('[type=submit]').disabled = variant.price === null;
     status.textContent = '';
   }
-  select.addEventListener('change', updateVariant);
+  options.addEventListener('change', updateVariant);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const variant = product.variants[Number(select.value)];
+    const variant = product.variants[currentVariant()];
     if (variant.price === null) return;
     const quantity = form.elements.quantity.valueAsNumber;
-    const key = product.slug + '/' + select.value;
+    const key = product.slug + '/' + currentVariant();
     demoCart.set(key, (demoCart.get(key) || 0) + quantity);
     const total = [...demoCart.values()].reduce((sum, count) => sum + count, 0);
-    status.textContent = `Agregado al carrito de demostraci�n. Unidades en el carrito: ${total}.`;
+    status.textContent = `Agregado al carrito de demostración. Unidades en el carrito: ${total}.`;
   });
   updateVariant();
 
   const related = [...products.values()].filter((item) => item.slug !== product.slug && item.photo);
   for (const item of related.slice(0, 3)) detail.querySelector('.detail-related').append(relatedCard(item));
-  document.title = product.name + ' � OHANA';
+  document.title = product.name + ' · OHANA';
   detail.querySelector('h1').focus();
   window.scrollTo(0, 0);
 }
