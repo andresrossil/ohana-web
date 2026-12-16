@@ -4,33 +4,64 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>OHANA · Cuidado diario</title>
+  <title>OHANA · Cosmética natural y bienestar</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <a class="brand" href="./" aria-label="OHANA, inicio"><img src="assets/ohana-logo.png" alt="OHANA"></a>
-    <nav aria-label="Principal"><a href="#catalogo">Ver catálogo</a></nav>
-  </header>
-  <main>
-    <section class="hero" aria-labelledby="intro">
-      <div>
-        <p class="preview">Vista previa · Catálogo ficticio</p>
-        <h1 id="intro">Cuidado diario, en barra.</h1>
-        <p>Jabones, desodorantes y shampoo sólido OHANA.</p>
-        <a class="button" href="#catalogo">Explorar el catálogo</a>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <div class="topline"><span>Envíos en Guatemala</span><span>Ingredientes naturales</span><span>Elaboración artesanal</span></div>
+  <header id="inicio">
+    <div class="shell header">
+      <a class="brand" href="#inicio" aria-label="OHANA, inicio"><img src="assets/ohana-logo.png" alt="OHANA"></a>
+      <nav aria-label="Principal"><a href="#inicio">Inicio</a><a href="#catalogo">Tienda</a><a href="#esencia">Nuestra esencia</a><a href="#contacto">Contacto</a></nav>
+      <div class="tools" aria-label="Funciones pendientes">
+        <button disabled title="Búsqueda pendiente">Buscar</button>
+        <button disabled title="Inicio de sesión pendiente">Cuenta</button>
+        <button disabled title="Carrito pendiente">Carrito</button>
       </div>
-      <div class="brand-panel"><img src="assets/ohana-logo.png" alt="Identidad visual de OHANA"></div>
+    </div>
+  </header>
+  <main id="contenido">
+    <section class="hero" aria-labelledby="intro">
+      <div class="shell hero-inner">
+        <div>
+          <p class="eyebrow">Cosmética natural y bienestar</p>
+          <h1 id="intro">Creemos que el cuidado diario comienza con lo esencial</h1>
+          <a class="button" href="#catalogo">Descubre nuestros productos <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-visual"><img src="assets/ohana-logo.png" alt="Logotipo original de OHANA"></div>
+      </div>
     </section>
-    <section id="catalogo" aria-labelledby="catalog-title">
-      <h2 id="catalog-title">Catálogo</h2>
+    <section class="shell catalog" id="catalogo" aria-labelledby="catalog-title">
+      <div class="section-title"><h2 id="catalog-title">Explora el catálogo</h2><p>Vista previa con productos y precios ficticios.</p></div>
+      <nav class="categories" aria-label="Categorías del catálogo">
+        <a href="#jabones"><span aria-hidden="true">✦</span>Jabones</a>
+        <a href="#cuerpo"><span aria-hidden="true">❋</span>Cuidado facial y corporal</a>
+        <a href="#cabello"><span aria-hidden="true">≋</span>Cuidado capilar</a>
+        <a href="#desodorantes"><span aria-hidden="true">◌</span>Desodorantes</a>
+      </nav>
       <div class="products">
-        <article><h3>Jabón de tallow</h3><p>Barra corporal de 90 g</p><p class="price">Q45</p></article>
-        <article><h3>Desodorante en barra</h3><p>Presentación de 50 g</p><p class="price">Q65</p></article>
-        <article><h3>Shampoo sólido</h3><p>Barra de 60 g</p><p class="price">Q75</p></article>
+        <article id="jabones"><h3>Jabón de tallow</h3><p>Barra corporal de 90 g</p><p class="price">Q45</p></article>
+        <article id="cuerpo"><h3>Bálsamo de tallow</h3><p>Presentación de 50 g</p><p class="price">Q85</p></article>
+        <article id="cabello"><h3>Shampoo sólido</h3><p>Barra de 60 g</p><p class="price">Q75</p></article>
+        <article id="desodorantes"><h3>Desodorante en barra</h3><p>Presentación de 50 g</p><p class="price">Q65</p></article>
+      </div>
+    </section>
+    <section class="essence" id="esencia" aria-labelledby="essence-title">
+      <div class="shell essence-inner">
+        <div><h2 id="essence-title">Nuestra esencia</h2><p>OHANA nace de la búsqueda de una manera más sencilla y consciente de cuidar de nuestra familia.</p></div>
+        <ul><li>Ingredientes seleccionados</li><li>Elaboración artesanal</li><li>Cuidado real para tu día a día</li></ul>
       </div>
     </section>
   </main>
+  <footer id="contacto">
+    <div class="shell footer-inner">
+      <div><h2>Contacto</h2><a href="https://wa.me/50254532326">WhatsApp Business · +502 5453 2326</a><p>Guatemala</p></div>
+      <div><h3>Redes sociales</h3><p>Enlaces pendientes de confirmar.</p></div>
+      <div><h3>Funciones pendientes</h3><p>Búsqueda, cuenta, carrito y compra en línea.</p></div>
+    </div>
+  </footer>
+  <a class="whatsapp" href="https://wa.me/50254532326" aria-label="Contactar a OHANA por WhatsApp Business">WhatsApp</a>
 </body>
 </html>
 
