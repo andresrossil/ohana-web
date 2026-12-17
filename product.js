@@ -37,7 +37,7 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
   };
   products.set(slug, product);
   priceLabel.textContent = catalogPrice(product.variants);
-  card.querySelector('.catalog-availability').hidden = !product.variants.some(variant => Number.isFinite(variant.price));
+  card.querySelector('.catalog-availability').hidden = !product.variants.some(variant => Number.isFinite(variant.price) && variant.available !== false);
 }
 
 function relatedCard(product) {
@@ -127,22 +127,15 @@ function showProduct(product) {
     const variant = product.variants[currentVariant()];
     detail.querySelector('.detail-price').textContent = variant.price === null ? 'Precio por confirmar' : currency.format(variant.price);
     detail.querySelector('[data-ingredients]').textContent = variant.ingredients || pending;
-    detail.querySelector('.detail-availability').textContent = variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración';
-    addButton.disabled = variant.price === null;
+    detail.querySelector('.detail-availability').textContent = variant.available === false ? 'Agotado' : variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración';
+    addButton.disabled = variant.price === null || variant.available === false;
   }
   options.addEventListener('change', updateVariant);
   function addToCart() {
     if (!form.reportValidity()) return;
     const quantity = quantityInput.valueAsNumber;
     if (!Number.isSafeInteger(quantity) || quantity < 1) return;
-    const variantIndex = currentVariant();
-    if (product.variants[variantIndex].price === null) return;
-    const key = product.slug + '/' + variantIndex;
-    const updated = (demoCart.get(key) || 0) + quantity;
-    if (!Number.isSafeInteger(updated)) return;
-    demoCart.set(key, updated);
-    updateCart();
-    openCart();
+    if (addCartQuantity(product, currentVariant(), quantity) && !wideCart.matches) openCart();
   }
   addButton.addEventListener('click', addToCart);
   quantityInput.addEventListener('keydown', (event) => {
@@ -163,6 +156,11 @@ const cartKey = 'ohana-demo-cart-v1';
 const cartPanel = document.querySelector('#cart-panel');
 const cartToggle = document.querySelector('#cart-toggle');
 const cartList = cartPanel.querySelector('.cart-list');
+const cartDock = document.querySelector('#cart-dock');
+const dockItems = cartDock.querySelector('.cart-dock-items');
+const dockToggle = cartDock.querySelector('.cart-dock-toggle');
+const wideCart = matchMedia('(min-width: 1000px)');
+let dockCollapsed = false;
 const demoCart = new Map();
 
 function cartProduct(key) {
@@ -180,6 +178,45 @@ try {
 } catch {
   // The cart remains available for this page when local storage is unavailable.
 }
+
+function addCartQuantity(product, variantIndex, quantity) {
+  const variant = product.variants[variantIndex];
+  if (!Number.isFinite(variant?.price) || variant.available === false) return false;
+  const key = product.slug + '/' + variantIndex;
+  const next = (demoCart.get(key) || 0) + quantity;
+  if (!Number.isSafeInteger(next) || next < 1) return false;
+  demoCart.set(key, next);
+  updateCart();
+  return true;
+}
+
+function updateDockVisibility() {
+  const visible = wideCart.matches && demoCart.size > 0 && !['/checkout', '/pedido-demo'].includes(currentPath());
+  if (!demoCart.size) dockCollapsed = false;
+  cartDock.hidden = !visible;
+  document.body.classList.toggle('has-cart-dock', visible);
+  document.body.classList.toggle('has-collapsed-cart', visible && dockCollapsed);
+  dockToggle.setAttribute('aria-expanded', String(!dockCollapsed));
+  dockToggle.textContent = dockCollapsed ? '‹' : 'Contraer';
+  dockToggle.setAttribute('aria-label', dockCollapsed ? 'Expandir carrito' : 'Contraer carrito');
+  if (visible) alignCartDock();
+}
+
+function alignCartDock() {
+  if (cartDock.hidden) return;
+  const bottom = document.querySelector('.site-header').getBoundingClientRect().bottom;
+  cartDock.style.top = Math.max(0, bottom) + 'px';
+}
+
+wideCart.addEventListener('change', updateDockVisibility);
+window.addEventListener('scroll', alignCartDock, { passive: true });
+window.addEventListener('resize', alignCartDock);
+dockToggle.addEventListener('click', () => {
+  dockCollapsed = !dockCollapsed;
+  updateDockVisibility();
+});
+cartDock.querySelector('#dock-view-cart').addEventListener('click', openCart);
+cartDock.querySelector('#dock-checkout').addEventListener('click', () => goTo('/checkout'));
 
 function renderCart() {
   let units = 0;
@@ -204,7 +241,10 @@ function renderCart() {
     subtotal += variant.price * quantity;
     rows.append(line);
   }
+  dockItems.replaceChildren(rows.cloneNode(true));
   cartList.replaceChildren(rows);
+  cartDock.querySelector('[data-dock-units]').textContent = units + (units === 1 ? ' unidad' : ' unidades');
+  cartDock.querySelector('[data-dock-subtotal]').textContent = currency.format(subtotal);
   cartPanel.querySelector('.cart-empty').hidden = demoCart.size > 0;
   cartPanel.querySelector('#cart-total').textContent = currency.format(subtotal);
   cartPanel.querySelector('.cart-checkout').disabled = demoCart.size === 0;
@@ -221,6 +261,7 @@ function updateCart() {
     // Keep the current cart usable if storage is blocked or full.
   }
   renderCart();
+  updateDockVisibility();
   if (!checkout.hidden) renderCheckout();
 }
 
@@ -246,7 +287,9 @@ cartPanel.addEventListener('click', (event) => {
 for (const button of cartPanel.querySelectorAll('[data-cart-close]')) {
   button.addEventListener('click', () => cartPanel.close());
 }
-cartList.addEventListener('click', (event) => {
+function changeCartLine(event) {
+  const activeList = event.currentTarget;
+  const scroll = activeList === dockItems ? dockItems.scrollTop : null;
   const button = event.target.closest('[data-cart-action]');
   if (!button || button.disabled) return;
   const { cartKey: key } = button.closest('[data-cart-key]').dataset;
@@ -259,10 +302,14 @@ cartList.addEventListener('click', (event) => {
     demoCart.set(key, quantity);
   }
   updateCart();
-  const row = [...cartList.children].find((item) => item.dataset.cartKey === key);
+  if (scroll !== null) dockItems.scrollTop = scroll;
+  const row = [...activeList.children].find(item => item.dataset.cartKey === key);
   const sameButton = row?.querySelector('[data-cart-action=' + action + ']:enabled');
-  (sameButton || row?.querySelector('[data-cart-action=increase]') || cartList.querySelector('[data-cart-action=remove]') || cartPanel.querySelector('.cart-close')).focus();
-});
+  const fallback = activeList === dockItems ? (cartDock.hidden ? cartToggle : dockToggle) : cartPanel.querySelector('.cart-close');
+  (sameButton || row?.querySelector('[data-cart-action=increase]') || activeList.querySelector('[data-cart-action=remove]') || fallback).focus({ preventScroll: true });
+}
+cartList.addEventListener('click', changeCartLine);
+dockItems.addEventListener('click', changeCartLine);
 
 const checkout = document.querySelector('#checkout');
 const confirmation = document.querySelector('#order-confirmation');
@@ -590,6 +637,7 @@ function setDemoSession(customer, message) {
   orderFilter = 'all';
   resetSecurityForms();
   savedAddresses = customer ? customer.addresses : [];
+  if (addressDialog.open) addressDialog.close();
   resetAddressEditor();
   if (confirmationCustomer && confirmationCustomer !== customer) {
     hasConfirmation = false;
@@ -951,6 +999,7 @@ const metadata = JSON.parse(document.querySelector('#route-metadata').textConten
 const metaDescription = document.querySelector('meta[name=description]');
 const menuLinks = [...document.querySelectorAll('.header nav [data-route]')];
 const savedAddressForm = document.querySelector('#saved-address-form');
+const addressDialog = document.querySelector('#address-dialog');
 const checkoutAddressChoice = document.querySelector('#checkout-address-choice');
 const checkoutAddressLabel = document.querySelector('#checkout-address-label');
 const checkoutAddressStatus = document.querySelector('#checkout-address-status');
@@ -1033,7 +1082,17 @@ function resetAddressEditor() {
   savedAddressForm.reset();
   for (const field of savedAddressForm.querySelectorAll('input, select, textarea')) field.setCustomValidity('');
   document.querySelector('#address-form-title').textContent = 'Agregar dirección';
-  document.querySelector('#cancel-address-edit').hidden = true;
+}
+
+function openAddressEditor(address = null) {
+  resetAddressEditor();
+  editingAddress = address;
+  if (address) {
+    document.querySelector('#address-form-title').textContent = 'Editar dirección';
+    for (const name of ['label', ...deliveryNames]) savedAddressForm.elements[name].value = address[name];
+  }
+  addressDialog.showModal();
+  savedAddressForm.elements.label.focus();
 }
 
 function addressAction(label, callback) {
@@ -1048,50 +1107,64 @@ function addressAction(label, callback) {
 function renderAddresses() {
   const list = accountPanel.querySelector('.saved-addresses');
   list.replaceChildren();
-  if (!savedAddresses.length) {
-    const empty = document.createElement('li');
-    empty.textContent = 'Aún no tienes direcciones guardadas.';
-    list.append(empty);
-  }
+  const addCard = document.createElement('li');
+  addCard.className = 'address-add-card';
+  const add = addressAction('Agregar dirección', () => openAddressEditor());
+  add.className = 'address-add';
+  const plus = document.createElement('span');
+  plus.textContent = '+';
+  plus.setAttribute('aria-hidden', 'true');
+  add.prepend(plus);
+  addCard.append(add);
+  list.append(addCard);
+
   for (const address of savedAddresses) {
     const item = document.createElement('li');
-    const title = document.createElement('strong');
     item.classList.toggle('is-preferred', address.preferred);
-    title.textContent = address.label + (address.preferred ? ' · Predeterminada' : '');
+    const title = document.createElement('strong');
+    title.textContent = address.label;
+    item.append(title);
+    if (address.preferred) {
+      const badge = document.createElement('span');
+      badge.className = 'address-preferred';
+      badge.textContent = 'Predeterminada';
+      item.append(badge);
+    }
     const text = document.createElement('p');
-    text.textContent = formatAddress(address);
+    text.textContent = [
+      address.address,
+      address.municipality + ', ' + address.department,
+      address.zone && 'Zona ' + address.zone.replace(/^zona\s+/i, ''),
+      address.instructions,
+    ].filter(Boolean).join('\n');
     const actions = document.createElement('div');
     actions.className = 'address-actions';
-    const edit = addressAction('Editar', () => {
-      resetAddressEditor();
-      editingAddress = address;
-      document.querySelector('#address-form-title').textContent = 'Editar dirección';
-      document.querySelector('#cancel-address-edit').hidden = false;
-      for (const name of ['label', ...deliveryNames]) savedAddressForm.elements[name].value = address[name];
-      savedAddressForm.elements.label.focus();
-    });
+    const edit = addressAction('Editar', () => openAddressEditor(address));
     const remove = addressAction('Eliminar', () => {
       const prompt = document.createElement('span');
       prompt.textContent = '¿Eliminar esta dirección?';
-      const cancel = addressAction('Cancelar', () => { renderAddresses(); savedAddressForm.elements.label.focus(); });
+      const cancel = addressAction('Cancelar', () => {
+        actions.replaceChildren(...buttons);
+        remove.focus();
+      });
       const confirm = addressAction('Confirmar eliminación', () => {
         savedAddresses.splice(savedAddresses.indexOf(address), 1);
         if (address.preferred && savedAddresses.length) savedAddresses[0].preferred = true;
-        if (editingAddress === address) resetAddressEditor();
         renderAddresses();
-        savedAddressForm.elements.label.focus();
+        list.querySelector('.address-add').focus();
       });
       actions.replaceChildren(prompt, confirm, cancel);
       cancel.focus();
     });
-    actions.append(edit, remove);
-    if (!address.preferred) actions.append(addressAction('Hacer predeterminada', () => {
+    const buttons = [edit, remove];
+    if (!address.preferred) buttons.push(addressAction('Establecer como predeterminada', () => {
       for (const candidate of savedAddresses) candidate.preferred = candidate === address;
       renderAddresses();
       accountStatus.textContent = 'Dirección predeterminada actualizada.';
-      savedAddressForm.elements.label.focus();
+      list.querySelector('.is-preferred button').focus();
     }));
-    item.append(title, text, actions);
+    actions.append(...buttons);
+    item.append(text, actions);
     list.append(item);
   }
 }
@@ -1111,14 +1184,16 @@ function addDemoAddress(fields, label) {
 
 savedAddressForm.addEventListener('submit', event => event.preventDefault());
 savedAddressForm.addEventListener('input', event => event.target.setCustomValidity(''));
-document.querySelector('#cancel-address-edit').addEventListener('click', resetAddressEditor);
+for (const id of ['cancel-address-edit', 'close-address-editor']) document.querySelector('#' + id).addEventListener('click', () => addressDialog.close());
+addressDialog.addEventListener('close', () => { if (!addressDialog.open) resetAddressEditor(); });
 document.querySelector('#save-address').addEventListener('click', () => {
   const { elements } = savedAddressForm;
   if (!demoSignedIn || !validateAddress(elements, elements.label)) return;
   if (editingAddress) Object.assign(editingAddress, readDelivery(elements), { label: elements.label.value.trim() });
   else addDemoAddress(elements, elements.label);
-  resetAddressEditor();
+  addressDialog.close();
   renderAddresses();
+  accountPanel.querySelector('.address-add').focus();
   accountStatus.textContent = 'Dirección guardada durante esta sesión.';
 });
 
@@ -1216,6 +1291,7 @@ const accountVerificationForm = document.querySelector('#account-verification-fo
 
 function resetSecurityForms() {
   verificationChannel = null;
+  document.querySelector('#account-password-options').open = false;
   accountVerificationForm.hidden = true;
   for (const form of [accountPasswordForm, accountVerificationForm]) {
     form.reset();
@@ -1299,6 +1375,7 @@ function navigate() {
   const path = currentPath();
   closeAccountMenu();
   if (authDialog.open) authDialog.close();
+  if (addressDialog.open) addressDialog.close();
   for (const page of routePages) page.hidden = true;
   const category = Object.keys(categoryRoutes).find(key => categoryRoutes[key] === path);
   const product = path.startsWith('/producto/') ? products.get(path.slice('/producto/'.length)) : null;
@@ -1315,6 +1392,7 @@ function navigate() {
     page.querySelector('h1').textContent = policyTitle;
   }
   page.hidden = false;
+  updateDockVisibility();
   if (category) {
     selectCategory(category);
   }
@@ -1357,6 +1435,7 @@ else {
   history.scrollRestoration = 'manual';
   window.addEventListener('popstate', navigate);
 }
+initQuickPurchase();
 navigate();
 
 const contactForm = document.querySelector('.contact-form');
@@ -1388,3 +1467,32 @@ contactForm.addEventListener('keydown', event => {
   event.preventDefault();
   simulateContactSubmission();
 });
+
+function initQuickPurchase() {
+  for (const card of catalog.querySelectorAll('[data-product]')) {
+    const product = products.get(card.dataset.product);
+    const variants = product.variants;
+    const soldOut = variants.every(variant => variant.available === false);
+    const hasPrice = variants.some(variant => Number.isFinite(variant.price));
+    const addDirect = !soldOut && hasPrice && variants.length === 1;
+    let action;
+    if (soldOut || addDirect) {
+      action = document.createElement('button');
+      action.type = 'button';
+      action.disabled = soldOut;
+      action.textContent = soldOut ? 'Agotado' : 'Agregar al carrito';
+      if (addDirect) action.addEventListener('click', () => {
+        const top = window.scrollY;
+        if (addCartQuantity(product, 0, 1)) window.scrollTo(0, top);
+      });
+    } else {
+      action = document.createElement('a');
+      action.dataset.route = '/producto/' + product.slug;
+      action.href = routeHref(action.dataset.route);
+      action.textContent = hasPrice ? 'Elegir presentación' : 'Consultar producto';
+    }
+    action.className = 'quick-purchase';
+    action.setAttribute('aria-label', action.textContent + ' · ' + product.name);
+    card.querySelector('.product-info').append(action);
+  }
+}

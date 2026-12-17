@@ -40,6 +40,7 @@
       </div>
     </div>
   </header>
+  <div class="store-content">
   <main id="contenido">
     <section class="hero" aria-labelledby="intro">
       <img class="hero-image" src="INICIO.png" width="6000" height="3375" alt="" fetchpriority="high">
@@ -335,13 +336,15 @@
       </section>
       <section data-account-view="security" hidden>
         <div class="account-security-grid">
-          <form class="account-form account-overview-block" id="account-password-form" autocomplete="off">
-            <h2>Cambiar contraseña</h2>
+          <details class="account-overview-block" id="account-password-options">
+            <summary>Cambiar contraseña</summary>
+          <form class="account-form" id="account-password-form" autocomplete="off">
             <label>Nueva contraseña<input type="password" name="newPassword" autocomplete="new-password" required minlength="8"></label>
             <label>Confirmar contraseña<input type="password" name="confirmPassword" autocomplete="new-password" required></label>
             <button type="button" class="order-primary" id="account-password-save">Simular cambio</button>
             <p class="account-note">El cambio de prueba no altera las credenciales de acceso.</p>
           </form>
+          </details>
           <section class="account-overview-block">
             <h2>Verificaciones</h2>
             <div class="account-verification-row"><div><strong>Correo electrónico</strong><p data-security-status="email"></p></div><button type="button" class="order-link" data-verify-channel="email">Verificar correo</button></div>
@@ -357,19 +360,6 @@
       <section data-account-view="addresses" hidden>
         <p class="account-note">Direcciones de demostración para esta sesión.</p>
         <ul class="saved-addresses"></ul>
-        <form class="account-form" id="saved-address-form" autocomplete="off">
-          <h2 class="account-data-title" id="address-form-title">Agregar dirección</h2>
-          <label>Nombre de la dirección<input name="label" required placeholder="Ej. Casa"></label>
-          <label>Departamento<select name="department" required><option value="">Selecciona un departamento</option></select></label>
-          <label>Municipio<input name="municipality" required></label>
-          <label>Zona (si aplica)<input name="zone"></label>
-          <label>Dirección completa<input name="address" required></label>
-          <label>Indicaciones adicionales<textarea name="instructions" rows="2"></textarea></label>
-          <div class="address-actions">
-            <button type="button" class="order-primary" id="save-address">Guardar dirección</button>
-            <button type="button" class="order-link" id="cancel-address-edit" hidden>Cancelar edición</button>
-          </div>
-        </form>
       </section>
       <section data-account-view="orders" aria-label="Historial de pedidos" hidden>
         <p class="account-note">Historial de demostración.</p>
@@ -441,7 +431,20 @@
       </div>
     </div>
   </footer>
+  </div>
   <a class="whatsapp" href="https://wa.me/50254532326" aria-label="Contactar a OHANA por WhatsApp Business"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.4-1.4A9.8 9.8 0 1 0 12 2Zm0 17.9a8 8 0 0 1-4.2-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.1 8.1 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.1-.3.2-.5.1a6.5 6.5 0 0 1-3-2.6c-.2-.3.2-.4.6-1 .1-.2.1-.3 0-.5l-.8-1.8c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.3-.3.3-.8.8-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg></a>
+  <aside class="cart-dock" id="cart-dock" aria-label="Carrito lateral" hidden>
+    <div class="cart-dock-top">
+      <button type="button" class="cart-dock-toggle order-link" aria-expanded="true" aria-controls="cart-dock-content">Contraer</button>
+      <div class="cart-dock-content" id="cart-dock-content">
+        <h2>Mi carrito</h2>
+        <p><span data-dock-units></span> · <strong data-dock-subtotal></strong></p>
+        <button type="button" class="order-link" id="dock-view-cart">Ver carrito</button>
+      </div>
+    </div>
+    <ul class="cart-dock-items" aria-label="Productos del carrito lateral"></ul>
+    <div class="cart-dock-actions"><button type="button" class="order-primary" id="dock-checkout">Finalizar pedido</button></div>
+  </aside>
   <dialog class="cart-panel" id="cart-panel" aria-labelledby="cart-title">
     <header class="cart-header">
       <h2 id="cart-title">Mi carrito</h2>
@@ -487,6 +490,23 @@
     </li>
   </template>
   <div class="session-notice" role="status" aria-atomic="true"><strong></strong><span></span></div>
+  <dialog class="auth-dialog address-dialog" id="address-dialog" aria-labelledby="address-form-title">
+    <header class="auth-header"><h2 id="address-form-title">Agregar dirección</h2><button type="button" class="cart-close" id="close-address-editor" aria-label="Cerrar dirección">×</button></header>
+    <div class="auth-body">
+        <form class="account-form" id="saved-address-form" autocomplete="off">
+          <label>Nombre de la dirección<input name="label" required placeholder="Ej. Casa"></label>
+          <label>Departamento<select name="department" required><option value="">Selecciona un departamento</option></select></label>
+          <label>Municipio<input name="municipality" required></label>
+          <label>Zona (si aplica)<input name="zone"></label>
+          <label>Dirección completa<input name="address" required></label>
+          <label>Indicaciones adicionales<textarea name="instructions" rows="2"></textarea></label>
+          <div class="address-actions">
+            <button type="button" class="order-primary" id="save-address">Guardar dirección</button>
+            <button type="button" class="order-link" id="cancel-address-edit">Cancelar</button>
+          </div>
+        </form>
+    </div>
+  </dialog>
   <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
     <header class="auth-header">
       <h2 id="auth-title" tabindex="-1">Iniciar sesión</h2>

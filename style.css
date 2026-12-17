@@ -518,3 +518,71 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .site-footer-legal :is(a, p) { font-size: .76rem; color: #ead9c9; }
 #terms-returns:not([hidden]) { margin-top: 1rem; }
 #terms-returns h2 { font-size: 1.25rem; margin-bottom: .35rem; }
+
+:root { --ivory: #fffaf3; --cart-dock-width: clamp(225px, 18vw, 265px); }
+.store-content { min-width: 0; overflow-anchor: none; }
+.has-cart-dock .store-content { margin-inline-end: var(--cart-dock-width); }
+.has-collapsed-cart .store-content { margin-inline-end: 2.65rem; }
+.cart-dock:not([hidden]) { position: fixed; inset: 5rem 0 0 auto; z-index: 1; width: var(--cart-dock-width); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; border-inline-start: 1px solid var(--line); background: var(--ivory); color: var(--ink); }
+.cart-dock-top, .cart-dock-actions { padding: .65rem .75rem; }
+.cart-dock-top h2 { margin: .15rem 0 .25rem; font-size: 1.22rem; }
+.cart-dock-top p { font-size: .81rem; margin-bottom: .2rem; }
+.cart-dock-top strong { color: var(--terracotta); }
+.cart-dock-toggle { display: block; margin-left: auto; }
+.cart-dock-items { margin: 0; padding: 0 .65rem; list-style: none; overflow: auto; overscroll-behavior: contain; }
+.cart-dock .cart-line { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .35rem .5rem; }
+.cart-dock .cart-line h3 { font-size: .95rem; }
+.cart-dock .cart-line-total { display: none; }
+.cart-dock .cart-line-actions { gap: .25rem; }
+.cart-dock-actions { border-top: 1px solid var(--line); }
+.cart-dock-actions button { width: 100%; }
+.has-collapsed-cart .cart-dock { width: 2.65rem; grid-template-rows: auto; }
+.has-collapsed-cart .cart-dock-top { padding: .25rem; }
+.has-collapsed-cart .cart-dock-toggle { width: 100%; min-height: 2.25rem; font-size: 1.45rem; text-decoration: none; }
+.has-collapsed-cart .cart-dock :is(.cart-dock-content, .cart-dock-items, .cart-dock-actions) { display: none; }
+.cart-panel, .address-dialog { background: var(--ivory); }
+.catalog { container-type: inline-size; }
+.catalog .products article:not([hidden]) { display: grid; grid-template-rows: auto 1fr; min-width: 0; background: var(--ivory); border: 1px solid var(--line); border-radius: .35rem; overflow: clip; }
+.catalog .product-info { padding: .6rem; border-bottom: 0; grid-template-rows: minmax(2.4em, auto) auto minmax(1.15rem, 1fr) auto; justify-content: stretch; }
+.catalog .product-info .catalog-availability { grid-row: 3; }
+.quick-purchase { grid-row: 4; display: inline-grid; place-items: center; width: 100%; min-height: 2.1rem; padding: .27rem .45rem; border: 1px solid var(--terracotta); border-radius: .25rem; background: var(--terracotta); color: var(--cream); text-align: center; font: inherit; font-size: .78rem; text-decoration: none; cursor: pointer; }
+.quick-purchase:disabled { border-color: var(--line); background: var(--photo); color: var(--muted); cursor: default; }
+.catalog article :focus-visible { outline-offset: -2px; }
+@container (max-width: 850px) {
+  .catalog .products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 610px) {
+  .catalog .products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.account-sidebar, .account-overview-block, .account-page .saved-addresses li, .account-page .account-orders li, .account-page [data-account-view=order-detail], .account-page [data-account-view=profile] { background: var(--ivory); border: 1px solid var(--line); border-radius: .35rem; }
+.account-sidebar, .account-overview-block, .account-page [data-account-view=order-detail], .account-page [data-account-view=profile] { padding: .8rem .9rem; }
+.account-page .account-orders li { padding: .65rem; margin-top: .35rem; }
+.account-overview-block .account-orders li { background: var(--cream); }
+.account-page [data-account-view=order-detail]:not([hidden]) { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; column-gap: 1rem; }
+.account-page [data-account-view=order-detail] > .account-note { grid-column: 1 / -1; }
+.account-page [data-history-summary] { grid-area: 2 / 2 / span 3; border: 1px solid var(--line); border-radius: .3rem; padding: .6rem; background: var(--cream); }
+.account-order-meta { grid-column: 1; border: 1px solid var(--line); padding: .6rem; border-radius: .3rem; background: var(--cream); }
+.account-order-meta div:last-child { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: .38rem; }
+.account-page .saved-addresses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.account-page .saved-addresses li { grid-template-rows: auto auto 1fr auto; align-content: stretch; min-height: 9rem; }
+.account-page .saved-addresses li p { grid-row: 3; white-space: pre-line; }
+.account-page .saved-addresses .address-actions { grid-row: 4; align-self: end; }
+.account-page .saved-addresses .address-add-card { border-style: dashed; padding: 0; display: grid; }
+.address-add { grid-row: 1 / -1; width: 100%; display: grid; place-content: center; gap: .2rem; padding: .7rem; background: transparent; border: 0; color: var(--terracotta); font: inherit; text-align: center; cursor: pointer; }
+.address-add span { font-size: 1.6rem; line-height: 1; }
+.address-preferred { width: fit-content; border: 1px solid var(--line); padding: .1rem .35rem; border-radius: .2rem; color: var(--terracotta); font-size: .7rem; }
+.address-dialog #saved-address-form { gap: .5rem; display: grid; }
+#account-password-options summary { cursor: pointer; font: 1.22rem Georgia, serif; }
+#account-password-options[open] form { margin-top: .65rem; }
+#account-profile-form { max-width: 38rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; padding: .1rem; }
+#account-profile-form button { justify-self: start; }
+@media (max-width: 1150px) {
+  .has-cart-dock .account-page .saved-addresses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+  .account-page .saved-addresses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .account-page .saved-addresses, #account-profile-form, .account-page [data-account-view=order-detail]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .account-page [data-history-summary] { grid-area: auto; }
+}
