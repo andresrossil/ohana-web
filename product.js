@@ -1380,13 +1380,15 @@ document.querySelector('#account-verify').addEventListener('click', () => {
   accountStatus.textContent = 'Verificación simulada completada.';
 });
 
+const siteBase = (document.querySelector('meta[name=ohana-site-base]')?.content || '').replace(/\/$/, '');
+
 function currentPath() {
-  const path = embeddedPreview ? location.hash.slice(1) : location.pathname;
+  const path = embeddedPreview ? location.hash.slice(1) : location.pathname.slice(siteBase.length);
   return path.replace(/\/+$/, '') || '/';
 }
 
 function routeHref(path) {
-  return embeddedPreview ? '#' + path : path;
+  return embeddedPreview ? '#' + path : siteBase + path;
 }
 
 function goTo(path) {
@@ -1395,7 +1397,7 @@ function goTo(path) {
       location.hash = path;
       return;
     }
-    history.pushState(null, '', path);
+    history.pushState(null, '', routeHref(path));
   }
   navigate();
 }

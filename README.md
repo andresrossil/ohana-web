@@ -37,3 +37,9 @@ Antes de ejecutar, comprueba que quedan minutos gratuitos disponibles en la cuen
 
 Prioridad antes de publicar: acceso entre clientes, catálogo, costos, inventario, RPC administrativas, archivos privados y bloqueo del checkout heredado.
 
+
+## Demostración en GitHub Pages
+
+El workflow **Desplegar demostración en GitHub Pages** publica únicamente los archivos que `node scripts/build-pages.mjs` selecciona para la tienda. La URL prevista es `https://andresrossil.github.io/ohana-web/`. Para habilitar el primer despliegue, selecciona **GitHub Actions** en **Settings → Pages** y ejecuta el workflow desde `main`. Después, los cambios de `main` se despliegan automáticamente con Pages habilitado.
+
+El sitio de demostración conserva `noindex` y usa exclusivamente cuentas ficticias. Las pruebas de desarrollo, los documentos fuente y los secretos de Actions quedan fuera del artefacto.
