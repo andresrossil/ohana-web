@@ -31,7 +31,7 @@
               <a data-route="/mi-cuenta" href="/mi-cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg> Mi cuenta</a>
               <a data-route="/mi-cuenta/pedidos" href="/mi-cuenta/pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M8 9h8m-8 4h8m-8 4h5"/></svg> Mis pedidos</a>
               <a data-route="/mi-cuenta/direcciones" href="/mi-cuenta/direcciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg> Mis direcciones</a>
-              <a data-route="/mi-cuenta" href="/mi-cuenta" data-personal-details><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4L19 9l-4-4L5 15v4Zm8-12 4 4"/></svg> Mis datos personales</a>
+              <a data-route="/mi-cuenta/datos-personales" href="/mi-cuenta/datos-personales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4L19 9l-4-4L5 15v4Zm8-12 4 4"/></svg> Mis datos personales</a>
               <button type="button" data-account-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5m4-3 4-4-4-4m-6 4h10"/></svg> Cerrar sesión</button>
             </div>
           </div>
@@ -272,6 +272,21 @@
     </li>
   </template>
   <main class="shell route-page account-page" id="account-panel" aria-labelledby="account-title" hidden>
+    <aside class="account-sidebar" hidden aria-label="Navegación de cuenta">
+      <div class="account-profile">
+        <span class="account-avatar" aria-hidden="true"></span>
+        <div><p data-profile-greeting></p><p data-profile-full-name></p></div>
+      </div>
+      <nav aria-label="Secciones de Mi cuenta">
+        <a data-route="/mi-cuenta" href="/mi-cuenta">Resumen de mi cuenta</a>
+        <a data-route="/mi-cuenta/pedidos" href="/mi-cuenta/pedidos">Mis pedidos</a>
+        <a data-route="/mi-cuenta/direcciones" href="/mi-cuenta/direcciones">Mis direcciones</a>
+        <a data-route="/mi-cuenta/datos-personales" href="/mi-cuenta/datos-personales">Mis datos personales</a>
+        <a data-route="/mi-cuenta/seguridad" href="/mi-cuenta/seguridad">Seguridad y contraseña</a>
+        <button type="button" data-account-logout>Cerrar sesión</button>
+      </nav>
+    </aside>
+    <div class="account-content">
     <header class="account-header">
       <h1 id="account-title" tabindex="-1">Mi cuenta</h1>
       <button type="button" class="order-link" id="account-close">Volver a la tienda</button>
@@ -285,28 +300,60 @@
           <button type="button" class="order-link" data-auth-open="recover">Recuperar contraseña</button>
         </div>
       </div>
-      <div data-account-view="session" hidden>
-        <div class="account-profile">
-          <span class="account-avatar" aria-hidden="true"></span>
-          <div><h2 data-profile-greeting></h2><p data-profile-email></p></div>
+      <section data-account-view="overview" hidden>
+        <section class="account-overview-block" aria-labelledby="recent-orders-title">
+          <div class="account-block-heading"><h2 id="recent-orders-title">Pedidos recientes</h2><a class="text-link" data-route="/mi-cuenta/pedidos" href="/mi-cuenta/pedidos">Ver todos mis pedidos</a></div>
+          <p class="recent-orders-empty" hidden>Aún no tienes pedidos.</p>
+          <ul class="account-orders account-recent-orders"></ul>
+        </section>
+        <div class="account-overview-grid">
+          <section class="account-overview-block">
+            <h2>Mi dirección principal</h2>
+            <p><strong data-main-address-label></strong></p>
+            <p data-main-address></p>
+            <a class="text-link" data-route="/mi-cuenta/direcciones" href="/mi-cuenta/direcciones">Administrar direcciones</a>
+          </section>
+          <section class="account-overview-block">
+            <h2>Mis datos personales</h2>
+            <dl class="account-overview-data">
+              <div><dt>Nombre</dt><dd data-overview-name></dd></div>
+              <div><dt>Correo</dt><dd data-profile-email></dd></div>
+              <div><dt>Teléfono</dt><dd data-overview-phone></dd></div>
+            </dl>
+            <a class="text-link" data-route="/mi-cuenta/datos-personales" href="/mi-cuenta/datos-personales">Editar mis datos</a>
+          </section>
         </div>
-        <nav class="account-profile-nav" aria-label="Secciones de Mi cuenta">
-          <a data-route="/mi-cuenta" href="/mi-cuenta" aria-current="page">Mis datos</a>
-          <a data-route="/mi-cuenta/direcciones" href="/mi-cuenta/direcciones">Mis direcciones</a>
-          <a data-route="/mi-cuenta/pedidos" href="/mi-cuenta/pedidos">Mis pedidos</a>
-        </nav>
-        <h2 class="account-data-title">Mis datos</h2>
+        <a class="text-link account-continue" data-route="/productos" href="/productos">Continuar comprando</a>
+      </section>
+      <section data-account-view="profile" hidden>
         <form class="account-form" id="account-profile-form" autocomplete="off">
           <label>Nombre completo<input name="fullName" required></label>
           <label>Correo electrónico<input type="email" name="email" required></label>
           <label>Número de WhatsApp<span class="account-phone"><span aria-hidden="true">+502</span><input type="tel" name="phone" inputmode="tel"></span></label>
           <button type="button" class="order-primary" id="save-account-profile">Guardar cambios</button>
         </form>
-        <div class="account-profile-actions">
-          <a class="text-link" data-route="/productos" href="/productos">Continuar comprando</a>
-          <button type="button" class="order-link" data-account-logout>Cerrar sesión</button>
+      </section>
+      <section data-account-view="security" hidden>
+        <div class="account-security-grid">
+          <form class="account-form account-overview-block" id="account-password-form" autocomplete="off">
+            <h2>Cambiar contraseña</h2>
+            <label>Nueva contraseña<input type="password" name="newPassword" autocomplete="new-password" required minlength="8"></label>
+            <label>Confirmar contraseña<input type="password" name="confirmPassword" autocomplete="new-password" required></label>
+            <button type="button" class="order-primary" id="account-password-save">Simular cambio</button>
+            <p class="account-note">El cambio de prueba no altera las credenciales de acceso.</p>
+          </form>
+          <section class="account-overview-block">
+            <h2>Verificaciones</h2>
+            <div class="account-verification-row"><div><strong>Correo electrónico</strong><p data-security-status="email"></p></div><button type="button" class="order-link" data-verify-channel="email">Verificar correo</button></div>
+            <div class="account-verification-row"><div><strong>Teléfono</strong><p data-security-status="phone"></p></div><button type="button" class="order-link" data-verify-channel="phone">Verificar teléfono</button></div>
+            <form class="account-form" id="account-verification-form" hidden autocomplete="off">
+              <p class="account-note" data-security-instructions></p>
+              <label>Código de prueba<input name="verificationCode" inputmode="numeric" maxlength="6" required></label>
+              <button type="button" class="order-primary" id="account-verify">Confirmar código</button>
+            </form>
+          </section>
         </div>
-      </div>
+      </section>
       <section data-account-view="addresses" hidden>
         <p class="account-note">Direcciones de demostración para esta sesión.</p>
         <ul class="saved-addresses"></ul>
@@ -327,14 +374,20 @@
       <section data-account-view="orders" aria-label="Historial de pedidos" hidden>
         <p class="account-note">Historial de demostración.</p>
         <p class="account-orders-empty" hidden>Aún no tienes pedidos.</p>
-        <ul class="account-orders"></ul>
+        <div class="account-order-filters" aria-label="Filtrar pedidos">
+          <button type="button" data-order-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" data-order-filter="active" aria-pressed="false">En proceso</button>
+          <button type="button" data-order-filter="delivered" aria-pressed="false">Entregados</button>
+          <button type="button" data-order-filter="cancelled" aria-pressed="false">Cancelados</button>
+        </div>
+        <ul class="account-orders account-all-orders"></ul>
       </section>
       <section data-account-view="order-detail" aria-label="Detalle del pedido" hidden>
         <p class="account-note">Pedido de demostración.</p>
         <p class="account-order-heading"><strong data-history-number></strong><span class="order-state" data-history-state></span></p>
         <dl class="account-order-meta">
           <div><dt>Fecha de compra</dt><dd data-history-purchased></dd></div>
-          <div><dt>Fecha de entrega programada</dt><dd data-history-delivery></dd></div>
+          <div><dt data-history-delivery-label>Fecha de entrega programada</dt><dd data-history-delivery></dd></div>
           <div><dt>Dirección de entrega</dt><dd data-history-address></dd></div>
           <div><dt>Forma de pago</dt><dd data-history-payment></dd></div>
         </dl>
@@ -343,6 +396,7 @@
       </section>
       <p class="account-status" role="status" aria-atomic="true"></p>
       <button type="button" class="order-link" id="account-back" hidden></button>
+    </div>
     </div>
   </main>
   <main class="shell route-page" id="policy-page" hidden>
@@ -423,6 +477,7 @@
 
   <template id="account-order-row">
     <li>
+      <div class="account-order-photos"></div>
       <div class="account-order-id"><strong></strong><time></time><small data-history-delivery-list></small></div>
       <span class="order-state"></span>
       <div class="account-order-action"><strong data-history-total></strong><button type="button" class="order-link">Ver detalle</button></div>
@@ -594,6 +649,14 @@
   "/terminos-y-condiciones": [
     "Términos y condiciones · OHANA",
     "Información pendiente de publicación en OHANA."
+  ],
+  "/mi-cuenta/datos-personales": [
+    "Mis datos personales · OHANA",
+    "Administra tu cuenta de demostración en OHANA."
+  ],
+  "/mi-cuenta/seguridad": [
+    "Seguridad y contraseña · OHANA",
+    "Administra tu cuenta de demostración en OHANA."
   ]
 }
   </script>

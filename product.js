@@ -475,7 +475,7 @@ const accountStatus = accountPanel.querySelector('.account-status');
 const checkoutAccount = document.querySelector('#checkout-account');
 const accountViews = [...accountPanel.querySelectorAll('[data-account-view]')];
 const accountTitles = {
-  menu: 'Mi cuenta', session: 'Mi cuenta', orders: 'Mis pedidos',
+  menu: 'Mi cuenta', overview: 'Resumen de mi cuenta', profile: 'Mis datos personales', security: 'Seguridad y contraseña', orders: 'Mis pedidos',
   addresses: 'Mis direcciones', 'order-detail': 'Detalle del pedido',
 };
 const accountToggle = document.querySelector('#account-toggle');
@@ -494,7 +494,8 @@ let accountOrders = [];
 let accountReturn = '/';
 let authReturn = null;
 let pendingIdentity = null;
-let focusPersonalData = false;
+let orderFilter = 'all';
+let verificationChannel = null;
 const checkoutDrafts = new Map();
 let sessionNoticeTimer;
 
@@ -555,6 +556,7 @@ function fillProfile() {
   const { firstName, initials } = profileIdentity(demoProfile);
   accountPanel.querySelector('.account-avatar').textContent = initials;
   accountPanel.querySelector('[data-profile-greeting]').textContent = 'Hola, ' + firstName;
+  accountPanel.querySelector('[data-profile-full-name]').textContent = demoProfile.fullName;
   accountPanel.querySelector('[data-profile-email]').textContent = demoProfile.email || 'Correo sin registrar';
   for (const [key, value] of Object.entries(demoProfile)) {
     profileForm.elements[key].value = value;
@@ -565,12 +567,14 @@ function fillProfile() {
 function showAccountView(view, message = '') {
   for (const section of accountViews) section.hidden = section.dataset.accountView !== view;
   const back = accountPanel.querySelector('#account-back');
-  back.hidden = view === 'menu' || view === 'session';
+  back.hidden = view !== 'order-detail';
   back.dataset.accountReturn = view === 'order-detail' ? '/mi-cuenta/pedidos' : '/mi-cuenta';
   back.textContent = view === 'order-detail' ? '← Volver a Mis pedidos' : '← Volver a Mi cuenta';
   if (view === 'orders') renderAccountOrders();
   if (view === 'addresses') renderAddresses();
-  if (view === 'session') fillProfile();
+  if (demoSignedIn) fillProfile();
+  if (view === 'overview') renderAccountOverview();
+  if (view === 'security') renderSecurity();
   accountHeading.textContent = accountTitles[view];
   accountStatus.textContent = message;
   if (!accountPanel.hidden) accountHeading.focus({ preventScroll: true });
@@ -583,6 +587,8 @@ function setDemoSession(customer, message) {
   demoSignedIn = Boolean(customer);
   updateAccountIdentity();
   accountOrders = customer ? customer.orders : [];
+  orderFilter = 'all';
+  resetSecurityForms();
   savedAddresses = customer ? customer.addresses : [];
   resetAddressEditor();
   if (confirmationCustomer && confirmationCustomer !== customer) {
@@ -594,11 +600,12 @@ function setDemoSession(customer, message) {
   document.querySelector('#confirmation-orders').hidden = !confirmationCustomer;
   profileForm.reset();
   accountPanel.querySelector('.saved-addresses').replaceChildren();
-  accountPanel.querySelector('.account-orders').replaceChildren();
+  for (const list of accountPanel.querySelectorAll('.account-orders')) list.replaceChildren();
+  for (const field of accountPanel.querySelectorAll('[data-main-address-label], [data-main-address], [data-overview-name], [data-overview-phone], [data-security-status]')) field.replaceChildren();
   const historyDetail = accountPanel.querySelector('[data-account-view=order-detail]');
   for (const field of historyDetail.querySelectorAll('[data-history-number], [data-history-state], [data-history-purchased], [data-history-delivery], [data-history-address], [data-history-payment], [data-history-summary], [data-history-tracking]')) field.replaceChildren();
   if (!demoSignedIn) {
-    for (const field of accountPanel.querySelectorAll('.account-avatar, [data-profile-greeting], [data-profile-email]')) field.replaceChildren();
+    for (const field of accountPanel.querySelectorAll('.account-avatar, [data-profile-greeting], [data-profile-full-name], [data-profile-email]')) field.replaceChildren();
   }
   checkoutAccount.textContent = demoSignedIn ? 'Mi cuenta · Sesión de prueba' : 'Iniciar sesión';
   accountMenu.querySelector('[data-menu-guest]').hidden = demoSignedIn;
@@ -795,6 +802,9 @@ document.querySelector('#save-account-profile').addEventListener('click', () => 
   const number = localPhone(phone);
   fullName.setCustomValidity(name ? '' : 'Escribe tu nombre de prueba.');
   if (!profileForm.reportValidity()) return;
+  const checks = signedInCustomer.verification;
+  if (checks && email.value.trim() !== demoProfile.email) checks.email = false;
+  if (checks && number !== demoProfile.phone) checks.phone = false;
   demoProfile = { fullName: name, email: email.value.trim(), phone: number };
   signedInCustomer.profile = demoProfile;
   updateAccountIdentity();
@@ -822,18 +832,45 @@ function setOrderState(badge, state) {
   badge.textContent = orderStates[state];
 }
 
-function renderAccountOrders() {
-  const list = accountPanel.querySelector('.account-orders');
+function sortedAccountOrders() {
+  return [...accountOrders].sort((first, second) => second.purchased - first.purchased);
+}
+
+function renderOrderRows(list, orders) {
   list.replaceChildren();
-  accountPanel.querySelector('.account-orders-empty').hidden = accountOrders.length > 0;
-  const newestFirst = [...accountOrders].sort((first, second) => second.purchased - first.purchased);
-  for (const order of newestFirst) {
+  for (const order of orders) {
     const row = document.querySelector('#account-order-row').content.firstElementChild.cloneNode(true);
+    const included = [...new Map([...order.lines.keys()].map(key => {
+      const { product } = cartProduct(key);
+      return [product.slug, product];
+    })).values()];
+    const photos = row.querySelector('.account-order-photos');
+    for (const product of included.slice(0, 3)) {
+      if (product.photo) {
+        const image = product.photo.cloneNode();
+        image.alt = product.name;
+        photos.append(image);
+      } else {
+        const fallback = document.createElement('span');
+        fallback.className = 'order-photo-placeholder';
+        fallback.textContent = 'Sin foto';
+        fallback.setAttribute('aria-label', product.name + ' · Sin foto');
+        photos.append(fallback);
+      }
+    }
+    if (included.length > 3) {
+      const extra = document.createElement('span');
+      extra.className = 'order-photo-count';
+      extra.textContent = '+' + (included.length - 3);
+      extra.setAttribute('aria-label', (included.length - 3) + ' productos adicionales');
+      photos.append(extra);
+    }
     row.querySelector('.account-order-id strong').textContent = order.number;
     const time = row.querySelector('time');
     time.dateTime = order.purchased.toISOString();
     time.textContent = 'Compra · ' + historyDate.format(order.purchased);
-    row.querySelector('[data-history-delivery-list]').textContent = 'Entrega · ' + historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
+    const deliveryLabel = order.state === 'delivered' ? 'Entrega realizada' : 'Entrega programada';
+    row.querySelector('[data-history-delivery-list]').textContent = deliveryLabel + ' · ' + historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
     setOrderState(row.querySelector('.order-state'), order.state);
     const total = [...order.lines].reduce((amount, [key, quantity]) =>
       amount + cartProduct(key).variant.price * quantity, order.shipping);
@@ -845,10 +882,41 @@ function renderAccountOrders() {
   }
 }
 
+function renderAccountOverview() {
+  const recent = sortedAccountOrders().slice(0, 4);
+  renderOrderRows(accountPanel.querySelector('.account-recent-orders'), recent);
+  accountPanel.querySelector('.recent-orders-empty').hidden = recent.length > 0;
+  const address = savedAddresses.find(item => item.preferred);
+  accountPanel.querySelector('[data-main-address-label]').textContent = address?.label || '';
+  accountPanel.querySelector('[data-main-address]').textContent = address ? formatAddress(address) : 'Aún no tienes una dirección principal.';
+  accountPanel.querySelector('[data-overview-name]').textContent = demoProfile.fullName;
+  accountPanel.querySelector('[data-overview-phone]').textContent = demoProfile.phone ? '+502 ' + demoProfile.phone : 'Sin registrar';
+}
+
+function renderAccountOrders() {
+  const orders = sortedAccountOrders().filter(order => orderFilter === 'all'
+    || (orderFilter === 'active' ? !['delivered', 'cancelled'].includes(order.state) : order.state === orderFilter));
+  const empty = accountPanel.querySelector('.account-orders-empty');
+  empty.hidden = orders.length > 0;
+  empty.textContent = orderFilter === 'all' ? 'Aún no tienes pedidos.' : 'No hay pedidos con este filtro.';
+  for (const button of accountPanel.querySelectorAll('[data-order-filter]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.orderFilter === orderFilter));
+  }
+  renderOrderRows(accountPanel.querySelector('.account-all-orders'), orders);
+}
+
+for (const button of accountPanel.querySelectorAll('[data-order-filter]')) {
+  button.addEventListener('click', () => {
+    orderFilter = button.dataset.orderFilter;
+    renderAccountOrders();
+  });
+}
+
 function showOrderDetail(order) {
   const section = accountPanel.querySelector('[data-account-view=order-detail]');
   section.querySelector('[data-history-number]').textContent = order.number;
   setOrderState(section.querySelector('[data-history-state]'), order.state);
+  section.querySelector('[data-history-delivery-label]').textContent = order.state === 'delivered' ? 'Fecha de entrega realizada' : 'Fecha de entrega programada';
   section.querySelector('[data-history-tracking]').textContent = 'Seguimiento · ' + orderStates[order.state];
   section.querySelector('[data-history-purchased]').textContent = historyDate.format(order.purchased);
   section.querySelector('[data-history-delivery]').textContent = historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
@@ -988,6 +1056,7 @@ function renderAddresses() {
   for (const address of savedAddresses) {
     const item = document.createElement('li');
     const title = document.createElement('strong');
+    item.classList.toggle('is-preferred', address.preferred);
     title.textContent = address.label + (address.preferred ? ' · Predeterminada' : '');
     const text = document.createElement('p');
     text.textContent = formatAddress(address);
@@ -1119,6 +1188,14 @@ document.querySelector('#reset-demo').addEventListener('click', () => {
 
 function renderAccountRoute(path, message = '') {
   accountPanel.querySelector('#account-close').textContent = accountReturn === '/checkout' ? 'Volver al pedido' : 'Volver a la tienda';
+  const sidebar = accountPanel.querySelector('.account-sidebar');
+  sidebar.hidden = !demoSignedIn;
+  const active = path.startsWith('/mi-cuenta/pedidos/') ? '/mi-cuenta/pedidos' : path;
+  for (const link of sidebar.querySelectorAll('a')) {
+    if (link.dataset.route === active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  resetSecurityForms();
   if (!demoSignedIn) {
     showAccountView('menu', message);
     return;
@@ -1128,8 +1205,75 @@ function renderAccountRoute(path, message = '') {
     const order = accountOrders.find(item => item.number === path.split('/').at(-1));
     if (order) showOrderDetail(order);
     else showAccountView('orders', 'El pedido no está disponible en esta sesión.');
-  } else showAccountView(path === '/mi-cuenta/pedidos' ? 'orders' : 'session', message);
+  } else {
+    const view = { '/mi-cuenta/pedidos': 'orders', '/mi-cuenta/datos-personales': 'profile', '/mi-cuenta/seguridad': 'security' }[path] || 'overview';
+    showAccountView(view, message);
+  }
 }
+
+const accountPasswordForm = document.querySelector('#account-password-form');
+const accountVerificationForm = document.querySelector('#account-verification-form');
+
+function resetSecurityForms() {
+  verificationChannel = null;
+  accountVerificationForm.hidden = true;
+  for (const form of [accountPasswordForm, accountVerificationForm]) {
+    form.reset();
+    for (const input of form.querySelectorAll('input')) input.setCustomValidity('');
+  }
+}
+
+function renderSecurity() {
+  for (const button of accountPanel.querySelectorAll('[data-verify-channel]')) {
+    const channel = button.dataset.verifyChannel;
+    const value = demoProfile[channel];
+    const verified = Boolean(signedInCustomer.verification?.[channel]);
+    const state = value ? (verified ? 'Verificado en la demostración' : 'Pendiente de verificación') : 'Sin registrar';
+    accountPanel.querySelector('[data-security-status="' + channel + '"]').textContent = state;
+    button.disabled = !value || verified;
+  }
+}
+
+for (const form of [accountPasswordForm, accountVerificationForm]) {
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('input', event => {
+    event.target.setCustomValidity('');
+    accountStatus.textContent = '';
+  });
+}
+document.querySelector('#account-password-save').addEventListener('click', () => {
+  if (!demoSignedIn) return;
+  const { newPassword, confirmPassword } = accountPasswordForm.elements;
+  newPassword.setCustomValidity(newPassword.value.trim().length < 8 ? 'Usa al menos 8 caracteres de prueba.' : '');
+  confirmPassword.setCustomValidity(newPassword.value === confirmPassword.value ? '' : 'Las contraseñas deben coincidir.');
+  if (!accountPasswordForm.reportValidity()) return;
+  accountPasswordForm.reset();
+  accountStatus.textContent = 'Cambio de contraseña simulado. Las credenciales de acceso siguen vigentes.';
+});
+for (const button of accountPanel.querySelectorAll('[data-verify-channel]')) {
+  button.addEventListener('click', () => {
+    if (!demoSignedIn) return;
+    verificationChannel = button.dataset.verifyChannel;
+    accountVerificationForm.reset();
+    const field = accountVerificationForm.elements.verificationCode;
+    field.setCustomValidity('');
+    accountVerificationForm.querySelector('[data-security-instructions]').textContent =
+      'Código de prueba para ' + (verificationChannel === 'email' ? 'correo' : 'teléfono') + ': ' + demoCode + '.';
+    accountVerificationForm.hidden = false;
+    field.focus();
+  });
+}
+document.querySelector('#account-verify').addEventListener('click', () => {
+  if (!demoSignedIn || !verificationChannel) return;
+  const field = accountVerificationForm.elements.verificationCode;
+  field.setCustomValidity(field.value.trim() === demoCode ? '' : 'Escribe el código de prueba que aparece arriba.');
+  if (!accountVerificationForm.reportValidity()) return;
+  signedInCustomer.verification ??= {};
+  signedInCustomer.verification[verificationChannel] = true;
+  resetSecurityForms();
+  renderSecurity();
+  accountStatus.textContent = 'Verificación simulada completada.';
+});
 
 function currentPath() {
   const path = embeddedPreview ? location.hash.slice(1) : location.pathname;
@@ -1158,7 +1302,7 @@ function navigate() {
   for (const page of routePages) page.hidden = true;
   const category = Object.keys(categoryRoutes).find(key => categoryRoutes[key] === path);
   const product = path.startsWith('/producto/') ? products.get(path.slice('/producto/'.length)) : null;
-  const accountRoute = /^\/mi-cuenta(?:\/direcciones|\/pedidos(?:\/[\w-]+)?)?$/.test(path);
+  const accountRoute = /^\/mi-cuenta(?:\/(?:direcciones|datos-personales|seguridad)|\/pedidos(?:\/[\w-]+)?)?$/.test(path);
   let page = staticPages.get(path) || missingPage;
   if (path === '/pedido-demo' && !hasConfirmation) page = checkout;
   if (category) page = catalogPage;
@@ -1188,16 +1332,13 @@ function navigate() {
   document.querySelector('.skip').href = '#' + page.id;
   window.scrollTo(0, 0);
   if (category && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
-  else if (focusPersonalData && demoSignedIn && path === '/mi-cuenta') profileForm.elements.fullName.focus();
   else heading?.focus({ preventScroll: true });
-  focusPersonalData = false;
 }
 
 document.addEventListener('click', event => {
   const link = event.target.closest('a[data-route]');
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  focusPersonalData = link.hasAttribute('data-personal-details');
   goTo(link.dataset.route);
 });
 document.querySelector('.skip').addEventListener('click', event => {
