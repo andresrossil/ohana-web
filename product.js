@@ -135,7 +135,7 @@ function showProduct(product) {
     if (!form.reportValidity()) return;
     const quantity = quantityInput.valueAsNumber;
     if (!Number.isSafeInteger(quantity) || quantity < 1) return;
-    if (addCartQuantity(product, currentVariant(), quantity) && !wideCart.matches) openCart();
+    addCartQuantity(product, currentVariant(), quantity);
   }
   addButton.addEventListener('click', addToCart);
   quantityInput.addEventListener('keydown', (event) => {
@@ -159,6 +159,9 @@ const cartList = cartPanel.querySelector('.cart-list');
 const cartDock = document.querySelector('#cart-dock');
 const dockItems = cartDock.querySelector('.cart-dock-items');
 const dockToggle = cartDock.querySelector('.cart-dock-toggle');
+const cartAdded = document.querySelector('#cart-added');
+let cartAddedTimer;
+let cartAddedTrigger;
 const wideCart = matchMedia('(min-width: 1000px)');
 let dockCollapsed = false;
 const demoCart = new Map();
@@ -187,8 +190,36 @@ function addCartQuantity(product, variantIndex, quantity) {
   if (!Number.isSafeInteger(next) || next < 1) return false;
   demoCart.set(key, next);
   updateCart();
+  showCartAdded(product, variant, quantity);
   return true;
 }
+
+function dismissCartAdded() {
+  clearTimeout(cartAddedTimer);
+  const restoreFocus = cartAdded.contains(document.activeElement);
+  cartAdded.hidden = true;
+  if (restoreFocus && cartAddedTrigger?.getClientRects().length) cartAddedTrigger.focus({ preventScroll: true });
+}
+
+function showCartAdded(product, variant, quantity) {
+  cartAddedTrigger = document.activeElement;
+  const imageSlot = cartAdded.querySelector('.cart-added-thumbnail');
+  imageSlot.replaceChildren();
+  if (product.photo) {
+    const image = product.photo.cloneNode();
+    image.alt = '';
+    image.loading = 'eager';
+    imageSlot.append(image);
+  }
+  imageSlot.hidden = !product.photo;
+  const name = product.variants.length > 1 ? product.name + ' · ' + variant.name : product.name;
+  cartAdded.hidden = false;
+  cartAdded.querySelector('[data-cart-added-product]').textContent = quantity + ' × ' + name;
+  clearTimeout(cartAddedTimer);
+  cartAddedTimer = setTimeout(dismissCartAdded, 3000);
+}
+
+cartAdded.querySelector('.cart-added-close').addEventListener('click', dismissCartAdded);
 
 function updateDockVisibility() {
   const visible = wideCart.matches && demoCart.size > 0 && !['/checkout', '/pedido-demo'].includes(currentPath());
@@ -1373,6 +1404,7 @@ function goTo(path) {
 
 function navigate() {
   const path = currentPath();
+  if (path === '/checkout' || path === '/pedido-demo') dismissCartAdded();
   closeAccountMenu();
   if (authDialog.open) authDialog.close();
   if (addressDialog.open) addressDialog.close();
