@@ -384,6 +384,8 @@ confirmButton.addEventListener('click', () => {
   checkoutAddressOwner = null;
   appliedDelivery = null;
   orderForm.reset();
+  checkoutDrafts.delete(signedInCustomer);
+  checkoutDrafts.delete(null);
   demoCart.clear();
   updateCart();
   goTo('/pedido-demo');
@@ -492,6 +494,9 @@ let accountOrders = [];
 let accountReturn = '/';
 let authReturn = null;
 let pendingIdentity = null;
+let focusPersonalData = false;
+const checkoutDrafts = new Map();
+let sessionNoticeTimer;
 
 function localPhone(field) {
   const value = field.value.trim();
@@ -502,11 +507,53 @@ function localPhone(field) {
   return number;
 }
 
+function profileIdentity(profile) {
+  const names = profile.fullName.trim().split(/\s+/);
+  return { firstName: names[0], initials: names.slice(0, 2).map(part => [...part][0]).join('').toLocaleUpperCase('es') };
+}
+
+function updateAccountIdentity() {
+  const identity = demoProfile ? profileIdentity(demoProfile) : null;
+  accountToggle.querySelector('.account-guest-icon').hidden = Boolean(identity);
+  accountToggle.querySelector('.header-identity').hidden = !identity;
+  accountToggle.querySelector('.header-initials').textContent = identity?.initials || '';
+  accountToggle.querySelector('.header-first-name').textContent = identity?.firstName || '';
+  accountToggle.setAttribute('aria-label', identity ? 'Menú de ' + identity.firstName : 'Mi cuenta');
+}
+
+function notifySession(title, message) {
+  const notice = document.querySelector('.session-notice');
+  notice.querySelector('strong').textContent = title;
+  notice.querySelector('span').textContent = message;
+  notice.classList.add('is-visible');
+  clearTimeout(sessionNoticeTimer);
+  sessionNoticeTimer = setTimeout(() => {
+    notice.classList.remove('is-visible');
+    notice.querySelector('strong').textContent = '';
+    notice.querySelector('span').textContent = '';
+  }, 3000);
+}
+
+function switchCheckoutDraft(customer) {
+  if (customer === signedInCustomer) return;
+  restoreManualDelivery();
+  const fields = [...orderForm.querySelectorAll('[name]')];
+  const draft = new FormData(orderForm);
+  checkoutDrafts.set(signedInCustomer, draft);
+  const next = checkoutDrafts.get(customer) || (!signedInCustomer && customer ? draft : null);
+  for (const field of fields) {
+    const value = next?.get(field.name) || '';
+    if (field.type === 'radio') field.checked = field.value === value;
+    else field.value = value;
+    field.setCustomValidity('');
+  }
+  checkoutAddressChoice.value = '';
+}
+
 function fillProfile() {
   if (!demoProfile) return;
-  const [firstName] = demoProfile.fullName.trim().split(/\s+/);
-  const initials = demoProfile.fullName.trim().split(/\s+/).slice(0, 2).map(part => [...part][0]).join('');
-  accountPanel.querySelector('.account-avatar').textContent = initials.toLocaleUpperCase('es');
+  const { firstName, initials } = profileIdentity(demoProfile);
+  accountPanel.querySelector('.account-avatar').textContent = initials;
   accountPanel.querySelector('[data-profile-greeting]').textContent = 'Hola, ' + firstName;
   accountPanel.querySelector('[data-profile-email]').textContent = demoProfile.email || 'Correo sin registrar';
   for (const [key, value] of Object.entries(demoProfile)) {
@@ -530,9 +577,11 @@ function showAccountView(view, message = '') {
 }
 
 function setDemoSession(customer, message) {
+  switchCheckoutDraft(customer);
   signedInCustomer = customer;
   demoProfile = customer?.profile || null;
   demoSignedIn = Boolean(customer);
+  updateAccountIdentity();
   accountOrders = customer ? customer.orders : [];
   savedAddresses = customer ? customer.addresses : [];
   resetAddressEditor();
@@ -589,6 +638,7 @@ for (const button of document.querySelectorAll('[data-account-logout]')) {
   button.addEventListener('click', () => {
     closeAccountMenu(!accountPanel.contains(button));
     setDemoSession(null, 'Sesión de demostración cerrada.');
+    notifySession('Sesión cerrada', 'Tu carrito sigue disponible.');
   });
 }
 
@@ -686,6 +736,7 @@ for (const button of authDialog.querySelectorAll('[data-password-toggle]')) {
 function finishAuth(customer) {
   setDemoSession(customer, 'Sesión de demostración iniciada.');
   authDialog.close();
+  notifySession('✓ ¡Hola, ' + profileIdentity(customer.profile).firstName + '!', 'Has iniciado sesión correctamente.');
 }
 
 for (const form of authViews) {
@@ -746,6 +797,7 @@ document.querySelector('#save-account-profile').addEventListener('click', () => 
   if (!profileForm.reportValidity()) return;
   demoProfile = { fullName: name, email: email.value.trim(), phone: number };
   signedInCustomer.profile = demoProfile;
+  updateAccountIdentity();
   fillProfile();
   accountStatus.textContent = 'Datos actualizados para esta sesión.';
 });
@@ -1061,6 +1113,7 @@ resetDemoCustomers();
 document.querySelector('#reset-demo').addEventListener('click', () => {
   setDemoSession(null, '');
   resetDemoCustomers();
+  checkoutDrafts.clear();
   document.querySelector('#demo-reset-status').textContent = 'Perfiles, direcciones y pedidos de prueba restablecidos.';
 });
 
@@ -1135,13 +1188,16 @@ function navigate() {
   document.querySelector('.skip').href = '#' + page.id;
   window.scrollTo(0, 0);
   if (category && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
+  else if (focusPersonalData && demoSignedIn && path === '/mi-cuenta') profileForm.elements.fullName.focus();
   else heading?.focus({ preventScroll: true });
+  focusPersonalData = false;
 }
 
 document.addEventListener('click', event => {
   const link = event.target.closest('a[data-route]');
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
+  focusPersonalData = link.hasAttribute('data-personal-details');
   goTo(link.dataset.route);
 });
 document.querySelector('.skip').addEventListener('click', event => {

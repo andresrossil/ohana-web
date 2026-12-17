@@ -21,17 +21,18 @@
       <div class="header-tools" aria-label="Herramientas de la tienda">
         <button type="button" id="search-toggle" aria-label="Buscar productos" aria-controls="catalog-search" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button>
         <div class="account-disclosure">
-          <button type="button" id="account-toggle" aria-label="Mi cuenta" aria-controls="account-menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2"/></svg></button>
+          <button type="button" id="account-toggle" aria-label="Mi cuenta" aria-controls="account-menu" aria-expanded="false"><span class="account-guest-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2"/></svg></span><span class="header-identity" hidden><span class="header-initials"></span><span class="header-first-name"></span><svg class="header-account-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
           <div class="account-menu" id="account-menu" hidden>
             <div data-menu-guest>
               <button type="button" data-auth-open="email">Iniciar sesión</button>
               <button type="button" data-auth-open="register">Crear cuenta</button>
             </div>
             <div data-menu-session hidden>
-              <a data-route="/mi-cuenta" href="/mi-cuenta">Mi cuenta</a>
-              <a data-route="/mi-cuenta/direcciones" href="/mi-cuenta/direcciones">Mis direcciones</a>
-              <a data-route="/mi-cuenta/pedidos" href="/mi-cuenta/pedidos">Mis pedidos</a>
-              <button type="button" data-account-logout>Cerrar sesión</button>
+              <a data-route="/mi-cuenta" href="/mi-cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg> Mi cuenta</a>
+              <a data-route="/mi-cuenta/pedidos" href="/mi-cuenta/pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M8 9h8m-8 4h8m-8 4h5"/></svg> Mis pedidos</a>
+              <a data-route="/mi-cuenta/direcciones" href="/mi-cuenta/direcciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg> Mis direcciones</a>
+              <a data-route="/mi-cuenta" href="/mi-cuenta" data-personal-details><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4L19 9l-4-4L5 15v4Zm8-12 4 4"/></svg> Mis datos personales</a>
+              <button type="button" data-account-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5m4-3 4-4-4-4m-6 4h10"/></svg> Cerrar sesión</button>
             </div>
           </div>
         </div>
@@ -427,6 +428,7 @@
       <div class="account-order-action"><strong data-history-total></strong><button type="button" class="order-link">Ver detalle</button></div>
     </li>
   </template>
+  <div class="session-notice" role="status" aria-atomic="true"><strong></strong><span></span></div>
   <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
     <header class="auth-header">
       <h2 id="auth-title" tabindex="-1">Iniciar sesión</h2>
