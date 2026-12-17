@@ -228,7 +228,6 @@ function updateDockVisibility() {
   document.body.classList.toggle('has-cart-dock', visible);
   document.body.classList.toggle('has-collapsed-cart', visible && dockCollapsed);
   dockToggle.setAttribute('aria-expanded', String(!dockCollapsed));
-  dockToggle.textContent = dockCollapsed ? '‹' : 'Contraer';
   dockToggle.setAttribute('aria-label', dockCollapsed ? 'Expandir carrito' : 'Contraer carrito');
   if (visible) alignCartDock();
 }
@@ -246,7 +245,6 @@ dockToggle.addEventListener('click', () => {
   dockCollapsed = !dockCollapsed;
   updateDockVisibility();
 });
-cartDock.querySelector('#dock-view-cart').addEventListener('click', openCart);
 cartDock.querySelector('#dock-checkout').addEventListener('click', () => goTo('/checkout'));
 
 function renderCart() {

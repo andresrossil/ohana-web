@@ -117,10 +117,10 @@
       <section class="contact-intro" aria-labelledby="contact-title">
         <h1 id="contact-title" tabindex="-1">Hablemos</h1>
         <p>Estamos aquí para ayudarte.</p>
-        <p>Si tienes dudas sobre nuestros productos, pedidos o puntos de venta, estaremos encantados de atenderte.</p>
+        <p>Si tienes dudas sobre nuestros productos o pedidos, estaremos encantados de atenderte.</p>
         <div class="contact-links">
-          <a class="text-link" href="https://wa.me/50254532326">WhatsApp</a>
-          <a class="text-link" href="https://www.instagram.com/ohana.guate/">Instagram</a>
+          <a class="contact-social" href="https://wa.me/50254532326" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.4-1.4A9.8 9.8 0 1 0 12 2Zm0 17.9a8 8 0 0 1-4.2-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.1 8.1 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.1-.3.2-.5.1a6.5 6.5 0 0 1-3-2.6c-.2-.3.2-.4.6-1 .1-.2.1-.3 0-.5l-.8-1.8c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.3-.3.3-.8.8-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg></a>
+          <a class="contact-social" href="https://www.instagram.com/ohana.guate/" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg></a>
         </div>
       </section>
       <form class="contact-form" aria-label="Formulario de contacto" aria-describedby="contact-demo" autocomplete="off">
@@ -146,7 +146,7 @@
   </main>
   <main class="shell detail" id="product-detail" hidden></main>
   <template id="product-template">
-    <a class="text-link detail-back" data-route="/productos" href="/productos">← Volver al catálogo</a>
+    <a class="order-secondary detail-back" data-route="/productos" href="/productos">← Volver al catálogo</a>
     <div class="detail-grid">
       <div>
         <figure class="photo detail-photo"><figcaption>Fotografía comercial pendiente</figcaption></figure>
@@ -245,7 +245,7 @@
           <dt>Forma de pago</dt><dd data-payment></dd>
         </dl>
         <div class="order-actions">
-          <a class="order-primary" data-route="/productos" href="/productos">Continuar comprando</a>
+          <a class="order-secondary" data-route="/productos" href="/productos">Continuar comprando</a>
           <a class="text-link" data-route="/mi-cuenta/pedidos" href="/mi-cuenta/pedidos" id="confirmation-orders" hidden>Mis pedidos</a>
           <a class="text-link" href="https://wa.me/50254532326" target="_blank" rel="noopener noreferrer">Contactar a OHANA por WhatsApp</a>
         </div>
@@ -289,7 +289,7 @@
     <div class="account-content">
     <header class="account-header">
       <h1 id="account-title" tabindex="-1">Mi cuenta</h1>
-      <button type="button" class="order-link" id="account-close">Volver a la tienda</button>
+      <button type="button" class="order-secondary" id="account-close">Volver a la tienda</button>
     </header>
     <div class="account-body">
       <p class="account-note">Demostración. Usa datos ficticios.</p>
@@ -323,7 +323,7 @@
             <a class="text-link" data-route="/mi-cuenta/datos-personales" href="/mi-cuenta/datos-personales">Editar mis datos</a>
           </section>
         </div>
-        <a class="text-link account-continue" data-route="/productos" href="/productos">Continuar comprando</a>
+        <a class="order-secondary account-continue" data-route="/productos" href="/productos">Continuar comprando</a>
       </section>
       <section data-account-view="profile" hidden>
         <form class="account-form" id="account-profile-form" autocomplete="off">
@@ -384,7 +384,7 @@
         <div data-history-summary></div>
       </section>
       <p class="account-status" role="status" aria-atomic="true"></p>
-      <button type="button" class="order-link" id="account-back" hidden></button>
+      <button type="button" class="order-secondary" id="account-back" hidden></button>
     </div>
     </div>
   </main>
@@ -442,11 +442,10 @@
   </div>
   <aside class="cart-dock" id="cart-dock" aria-label="Carrito lateral" hidden>
     <div class="cart-dock-top">
-      <button type="button" class="cart-dock-toggle order-link" aria-expanded="true" aria-controls="cart-dock-content">Contraer</button>
+      <button type="button" class="cart-dock-toggle" aria-label="Contraer carrito" aria-expanded="true" aria-controls="cart-dock-content"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
       <div class="cart-dock-content" id="cart-dock-content">
         <h2>Mi carrito</h2>
         <p><span data-dock-units></span> · <strong data-dock-subtotal></strong></p>
-        <button type="button" class="order-link" id="dock-view-cart">Ver carrito</button>
       </div>
     </div>
     <ul class="cart-dock-items" aria-label="Productos del carrito lateral"></ul>
@@ -465,7 +464,7 @@
       <p class="cart-subtotal"><span>Subtotal</span><strong id="cart-total" aria-live="polite">Q0.00</strong></p>
       <p>El costo de envío se calculará más adelante.</p>
       <button type="button" class="cart-checkout" disabled>Finalizar pedido</button>
-      <button type="button" class="cart-continue" data-cart-close>Continuar comprando</button>
+      <button type="button" class="order-secondary" data-cart-close>Continuar comprando</button>
     </div>
   </dialog>
   <template id="cart-line-template">
