@@ -323,20 +323,16 @@ main[hidden] { display: none; }
 .essence-copy p { max-width: 43ch; margin-bottom: .85rem; }
 .essence-story-close { margin-top: clamp(1.5rem, 5vw, 3.5rem); }
 .essence-story-close > p { max-width: 27ch; font: clamp(1.25rem, 2.2vw, 1.85rem)/1.25 Georgia, serif; }
-.site-footer { display: block; background: #3b2d22; color: #fbf7ef; border-top: 0; padding: clamp(1.6rem, 4vw, 3.15rem) 0 4.5rem; }
-.site-footer-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap: 1.4rem clamp(.8rem, 4vw, 3rem); }
-.site-footer h2 { font-size: clamp(1.08rem, 1.6vw, 1.35rem); margin: 0 0 .48rem; }
-.site-footer ul { display: grid; gap: .32rem; list-style: none; padding: 0; margin: 0; }
+.site-footer { display: block; background: #3b2d22; color: #fbf7ef; border-top: 0; padding: 0; }
+.site-footer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem clamp(.6rem, 3vw, 2rem); padding-block: 1.05rem .9rem; }
+.site-footer h2 { font-size: clamp(.98rem, 1.45vw, 1.22rem); margin: 0 0 .32rem; }
+.site-footer ul { display: grid; gap: .14rem; list-style: none; padding: 0; margin: 0; }
 .site-footer a, .site-footer p, .site-footer li { font-size: .84rem; }
 .site-footer a { color: #fbf7ef; text-decoration: none; }
 .site-footer a:hover { text-decoration: underline; }
 .site-footer a:focus-visible { outline-color: #fbf7ef; }
-.footer-brand img { display: block; width: min(100%, 8.5rem); height: auto; filter: brightness(0) invert(1); margin-bottom: .65rem; }
-.footer-brand p, .site-footer li span { color: #ead9c9; }
-.footer-brand p { max-width: 29ch; }
 @media (max-width: 700px) {
   .essence-editorial { grid-template-columns: minmax(0, 1fr); }
-  .site-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .contact-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; gap: clamp(1.5rem, 6vw, 5.5rem); }
@@ -515,3 +511,10 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
   .account-page:not([hidden]):has(.account-sidebar:not([hidden])), .account-overview-grid, .account-security-grid, .account-page .saved-addresses { grid-template-columns: minmax(0, 1fr); }
   .account-sidebar { position: static; }
 }
+
+.site-footer-bottom { border-top: 1px solid rgb(251 247 239 / 20%); }
+.site-footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .28rem 1rem; padding-block: .6rem; padding-right: 3rem; }
+.site-footer-legal nav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.site-footer-legal :is(a, p) { font-size: .76rem; color: #ead9c9; }
+#terms-returns:not([hidden]) { margin-top: 1rem; }
+#terms-returns h2 { font-size: 1.25rem; margin-bottom: .35rem; }

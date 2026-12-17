@@ -1310,6 +1310,7 @@ function navigate() {
   if (accountRoute) page = accountPanel;
   const policyTitle = policyTitles.get(path);
   if (policyTitle) {
+    policyPage.querySelector('#terms-returns').hidden = path !== '/terminos-y-condiciones';
     page = policyPage;
     page.querySelector('h1').textContent = policyTitle;
   }
