@@ -9,7 +9,7 @@
   <title>OHANA · Cosmética natural y bienestar</title>
   <meta name="description" content="Conoce la cosmética natural de OHANA y explora sus categorías de cuidado personal.">
   <base href="/">
-  <link rel="stylesheet" href="style.css?v=prioridad-comercial">
+  <link rel="stylesheet" href="style.css?v=contacto-editorial">
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -139,25 +139,26 @@
       </div>
     </section>
   </main>
-  <main class="shell route-page" id="contact-page" hidden>
-    <div class="contact-grid">
+  <main class="route-page" id="contact-page" hidden>
+    <div class="shell contact-grid">
       <section class="contact-intro" aria-labelledby="contact-title">
         <h1 id="contact-title" tabindex="-1">Hablemos</h1>
         <p>Estamos aquí para ayudarte.</p>
         <p>Si tienes dudas sobre nuestros productos o pedidos, estaremos encantados de atenderte.</p>
         <div class="contact-links">
-          <a class="contact-social" href="https://wa.me/50254532326" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.4-1.4A9.8 9.8 0 1 0 12 2Zm0 17.9a8 8 0 0 1-4.2-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.1 8.1 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.1-.3.2-.5.1a6.5 6.5 0 0 1-3-2.6c-.2-.3.2-.4.6-1 .1-.2.1-.3 0-.5l-.8-1.8c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.3-.3.3-.8.8-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg></a>
-          <a class="contact-social" href="https://www.instagram.com/ohana.guate/" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg></a>
+          <a class="contact-social" href="https://wa.me/50254532326" aria-label="WhatsApp +502 5453 2326"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.4-1.4A9.8 9.8 0 1 0 12 2Zm0 17.9a8 8 0 0 1-4.2-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.1 8.1 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.1-.3.2-.5.1a6.5 6.5 0 0 1-3-2.6c-.2-.3.2-.4.6-1 .1-.2.1-.3 0-.5l-.8-1.8c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.3-.3.3-.8.8-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span>+502 5453 2326</span></a>
+          <a class="contact-social" href="https://www.instagram.com/ohana.guate/" aria-label="Instagram @ohana.guate"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg><span>@ohana.guate</span></a>
         </div>
       </section>
-      <form class="contact-form" aria-label="Formulario de contacto" aria-describedby="contact-demo" autocomplete="off">
-        <p id="contact-demo">Formulario de demostración. Usa datos ficticios.</p>
+      <form class="contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-demo" autocomplete="off">
+        <h2 id="contact-form-title">Envíanos un mensaje</h2>
         <label>Nombre completo<input name="fullName" required></label>
         <label>Correo electrónico<input name="email" type="email" required></label>
         <label>Teléfono (opcional)<input name="phone" type="tel" inputmode="tel"></label>
         <label>Asunto<input name="subject" required></label>
         <label>Mensaje<textarea name="message" rows="4" required></textarea></label>
         <button type="button" class="order-primary" id="contact-send">Enviar mensaje</button>
+        <p id="contact-demo">Formulario de demostración. No se envían mensajes reales.</p>
         <p class="contact-status" role="status" aria-atomic="true"></p>
       </form>
     </div>
