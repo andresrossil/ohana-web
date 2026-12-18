@@ -1470,7 +1470,7 @@ function navigate({ pointer = false, initial = false } = {}) {
   window.scrollTo(0, 0);
   if (category && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
   else if (heading) {
-    if (heading.id === 'essence-title') {
+    if (heading.matches('#essence-title, #catalog-title')) {
       heading.classList.toggle('pointer-focus', pointer || initial);
       heading.addEventListener('blur', () => heading.classList.remove('pointer-focus'), { once: true });
     }
