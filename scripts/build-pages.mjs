@@ -39,8 +39,7 @@ function stripPngMetadata(png) {
 const template = original
   .replace('<base href="/">', '<base href="' + base + '">\n  <meta name="ohana-site-base" content="' + base + '">')
   .replace(/(data-route="[^"]+" href=")\//g, '$1' + base)
-  .replace('</head>', '  <style>.pages-demo-label{position:fixed;bottom:.65rem;left:.65rem;z-index:2;margin:0;padding:.2rem .5rem;background:#fffaf3;color:#514238;border:1px solid #d8cbbd;border-radius:4px;font:12px system-ui;pointer-events:none}</style>\n</head>')
-  .replace('</body>', '  <p class="pages-demo-label">Versión de demostración</p>\n</body>');
+  .replace('Todos los derechos reservados.</p>', 'Todos los derechos reservados. · <span class="pages-demo-label">Versión de demostración</span></p>');
 
 function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');

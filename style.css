@@ -284,53 +284,26 @@ html { scroll-padding-top: calc(var(--header-offset) + .15rem); }
 @media (max-width: 700px) {
   html { scroll-padding-top: 4.9rem; }
 }
-.hero {
-  position: relative;
-  isolation: isolate;
-  min-height: clamp(390px, 32vw, 485px);
-  display: grid;
-  align-items: center;
-  overflow: hidden;
-  background: var(--ink);
-}
+.hero { position: relative; isolation: isolate; min-height: clamp(450px, 36vw, 550px); display: grid; align-items: end; overflow: hidden; }
 .hero-image, .hero::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.hero-image { object-fit: cover; object-position: center 22%; }
-.hero::after {
-  content: "";
-  background: linear-gradient(90deg, rgb(50 38 30 / 88%), rgb(50 38 30 / 74%) 31%, rgb(50 38 30 / 16%) 63%, transparent 82%);
-}
-.hero-content { padding-block: 2rem; }
-.hero-copy { max-width: 30rem; color: #fffaf2; }
-.hero h1 {
-  max-width: 20ch;
-  margin: 0 0 1.25rem;
-  font-size: clamp(2.125rem, 3.65vw, 3.5rem);
-  line-height: 1.1;
-  letter-spacing: -.025em;
-  text-wrap: balance;
-}
-.hero-link {
-  display: inline-grid;
-  place-items: center;
-  min-height: 2.6rem;
-  padding: .55rem 1rem;
-  background: var(--cream);
-  color: var(--ink);
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  font-size: .9rem;
-  text-decoration: none;
-  transition: background-color 160ms ease;
-}
+.hero-image { object-fit: cover; object-position: center 54%; }
+.hero::after { content: ""; background: linear-gradient(90deg, rgb(50 38 30 / 60%), transparent 56%), linear-gradient(0deg, rgb(50 38 30 / 35%), transparent 45%); }
+.hero-content { padding-block: 1.6rem; }
+.hero-copy { max-width: 24rem; color: #fffaf2; }
+.hero h1 { max-width: 26ch; margin: 0 0 .8rem; font-size: clamp(1.5rem, 2.05vw, 2rem); line-height: 1.18; letter-spacing: -.015em; text-shadow: 0 1px 8px rgb(50 38 30 / 40%); }
+.hero-link { display: inline-grid; place-items: center; min-height: 2.6rem; padding: .45rem .9rem; background: var(--cream); color: var(--ink); font-size: .85rem; text-decoration: none; }
+.hero-link:hover { background: #fffaf2; text-decoration: underline; }
 @media (max-width: 700px) {
   .header { min-height: 0; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .7rem; padding-block: .35rem .55rem; }
   .header nav { grid-column: 1 / -1; grid-row: 2; gap: .25rem clamp(.45rem, 2.6vw, 1rem); font-size: .83rem; }
   .brand { width: 6.6rem; }
-  .hero { min-height: clamp(280px, 74vw, 375px); }
-  .hero-image { object-position: center 28%; }
-  .hero::after { background: linear-gradient(90deg, rgb(50 38 30 / 88%), rgb(50 38 30 / 76%) 54%, rgb(50 38 30 / 24%)); }
-  .hero-content { padding-block: 1.25rem; }
-  .hero h1 { max-width: 19ch; font-size: clamp(1.65rem, 6vw, 2.35rem); margin-bottom: .85rem; }
+  .hero { min-height: clamp(270px, 76vw, 390px); }
+  .hero-image { object-position: center top; }
+  .hero::after { background: linear-gradient(0deg, rgb(50 38 30 / 82%), rgb(50 38 30 / 34%) 36%, transparent 53%); }
+  .hero-content { padding-block: .5rem; }
+  .hero-copy { margin-inline: auto; text-align: center; }
+  .hero h1 { margin-inline: auto; font-size: clamp(1.125rem, 5vw, 1.45rem); margin-bottom: .32rem; }
+  .hero-link { min-height: 2.25rem; padding-block: .35rem; }
 }
 
 .category-section { padding-block: clamp(1.4rem, 3.4vw, 2.8rem); }
@@ -645,7 +618,7 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .detail-photo img, .cart-thumbnail img, .account-order-photos img, .category-grid img, .essence-editorial img, .catalog .card-photo img { border-radius: var(--radius-photo); }
 :where(.order-primary, .hero-link, .cart-checkout, .cart-close, .cart-added-close, .quantity-control),
 .catalog .quick-purchase, .detail-form [data-add-to-cart], .variant-options span { border-radius: var(--radius-control); }
-:where(.cart-close, .cart-added-close) { border: 1px solid var(--terracotta); background: var(--ivory); color: var(--terracotta); }
+:where(.hero-link, .cart-close, .cart-added-close) { border: 1px solid var(--terracotta); background: var(--ivory); color: var(--terracotta); }
 .hero-link:hover, .cart-close:hover, .cart-added-close:hover { background: var(--beige); }
 .order-primary:enabled:hover, a.order-primary:hover, .cart-checkout:enabled:hover,
 .catalog .quick-purchase:not(:disabled):hover, .detail-form [data-add-to-cart]:enabled:hover { background: var(--terracotta-hover); }
