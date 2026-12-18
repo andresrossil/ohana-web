@@ -29,6 +29,7 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
   const price = priceLabel.dataset.catalogPrice === '' ? null : Number(priceLabel.dataset.catalogPrice);
   const product = {
     slug,
+    card,
     name,
     photo,
     photos: [...card.querySelectorAll('figure img')],
@@ -37,19 +38,18 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
   };
   products.set(slug, product);
   priceLabel.textContent = catalogPrice(product.variants);
-  card.querySelector('.catalog-availability').hidden = !product.variants.some(variant => Number.isFinite(variant.price) && variant.available !== false);
+  const availability = card.querySelector('.catalog-availability');
+  const soldOut = product.variants.every(variant => variant.available === false);
+  availability.textContent = soldOut ? 'Agotado' : 'Disponible';
+  availability.dataset.soldOut = String(soldOut);
+  availability.hidden = !soldOut && !product.variants.some(variant => Number.isFinite(variant.price) && variant.available !== false);
 }
 
 function relatedCard(product) {
-  const link = document.createElement('a');
-  link.className = 'detail-card';
-  link.dataset.route = '/producto/' + product.slug;
-  link.href = routeHref(link.dataset.route);
-  if (product.photo) link.append(product.photo.cloneNode());
-  const name = document.createElement('span');
-  name.textContent = product.name;
-  link.append(name);
-  return link;
+  const card = product.card.cloneNode(true);
+  card.removeAttribute('id');
+  card.hidden = false;
+  return card;
 }
 
 function showProduct(product) {
@@ -264,6 +264,7 @@ function renderCart() {
     line.querySelector('.cart-variant').textContent = variant.name;
     line.querySelector('.cart-unit-price').textContent = currency.format(variant.price) + ' por unidad';
     line.querySelector('.cart-units').textContent = quantity;
+    line.querySelector('.cart-remove').setAttribute('aria-label', 'Eliminar ' + product.name + ' · ' + variant.name);
     line.querySelector('[data-cart-action=decrease]').disabled = quantity <= 1;
     line.querySelector('.cart-line-total').textContent = currency.format(variant.price * quantity);
     units += quantity;
@@ -645,7 +646,7 @@ function showAccountView(view, message = '') {
   const back = accountPanel.querySelector('#account-back');
   back.hidden = view !== 'order-detail';
   back.dataset.accountReturn = view === 'order-detail' ? '/mi-cuenta/pedidos' : '/mi-cuenta';
-  back.textContent = view === 'order-detail' ? '← Volver a Mis pedidos' : '← Volver a Mi cuenta';
+  back.textContent = view === 'order-detail' ? 'Volver a Mis pedidos' : 'Volver a Mi cuenta';
   if (view === 'orders') renderAccountOrders();
   if (view === 'addresses') renderAddresses();
   if (demoSignedIn) fillProfile();
@@ -1467,6 +1468,15 @@ else {
   history.scrollRestoration = 'manual';
   window.addEventListener('popstate', navigate);
 }
+function handleQuickPurchase(event) {
+  const button = event.target.closest('button[data-quick-add]');
+  if (!button || button.disabled) return;
+  const top = window.scrollY;
+  if (addCartQuantity(products.get(button.dataset.quickAdd), 0, 1)) window.scrollTo(0, top);
+}
+
+catalog.addEventListener('click', handleQuickPurchase);
+detail.addEventListener('click', handleQuickPurchase);
 initQuickPurchase();
 navigate();
 
@@ -1513,10 +1523,7 @@ function initQuickPurchase() {
       action.type = 'button';
       action.disabled = soldOut;
       action.textContent = soldOut ? 'Agotado' : 'Agregar al carrito';
-      if (addDirect) action.addEventListener('click', () => {
-        const top = window.scrollY;
-        if (addCartQuantity(product, 0, 1)) window.scrollTo(0, top);
-      });
+      if (addDirect) action.dataset.quickAdd = product.slug;
     } else {
       action = document.createElement('a');
       action.dataset.route = '/producto/' + product.slug;

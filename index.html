@@ -9,7 +9,7 @@
   <title>OHANA · Cosmética natural y bienestar</title>
   <meta name="description" content="Conoce la cosmética natural de OHANA y explora sus categorías de cuidado personal.">
   <base href="/">
-  <link rel="stylesheet" href="style.css?v=portada-original">
+  <link rel="stylesheet" href="style.css?v=productos-carrito">
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -86,7 +86,7 @@
         <button type="button" data-category-filter="desodorantes" aria-pressed="false">Desodorantes</button>
       </nav>
       <p class="catalog-empty" role="status" hidden>No encontramos productos con esos criterios.</p>
-      <div class="products">
+      <div class="products product-grid">
         <article id="jabones" data-product="jabon" data-category="jabones" data-presentation="Barra corporal de 90 g"><a data-route="/producto/jabon" href="/producto/jabon" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/jabon.jpg" width="900" height="671" alt="Jabón corporal de tallow" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/jabon" href="/producto/jabon">Jabón de tallow</a></h3></div><p data-catalog-price="45">Q45</p><p class="catalog-availability" hidden>Disponible</p></div></article>
         <article id="cuerpo" data-product="tallow" data-category="cuerpo" data-presentation="Piel sensible y piel madura"><a data-route="/producto/tallow" href="/producto/tallow" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/tallow.jpg" width="900" height="859" alt="Bálsamos de tallow OHANA" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/tallow" href="/producto/tallow">Whipped Tallow</a></h3></div><p data-catalog-price="85">Q85</p><p class="catalog-availability" hidden>Disponible</p></div></article>
         <article id="cabello" data-product="shampoo" data-category="cabello" data-presentation="Barra de 60 g"><a data-route="/producto/shampoo" href="/producto/shampoo" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><figcaption>Fotografía comercial pendiente</figcaption></figure></a><div class="product-info"><div><h3><a data-route="/producto/shampoo" href="/producto/shampoo">Shampoo sólido</a></h3></div><p data-catalog-price="75">Q75</p><p class="catalog-availability" hidden>Disponible</p></div></article>
@@ -146,9 +146,9 @@
   </main>
   <main class="shell detail" id="product-detail" hidden></main>
   <template id="product-template">
-    <a class="order-secondary detail-back" data-route="/productos" href="/productos">← Volver al catálogo</a>
+    <a class="order-secondary detail-back" data-route="/productos" href="/productos">Volver al catálogo</a>
     <div class="detail-grid">
-      <div>
+      <div class="detail-media">
         <figure class="photo detail-photo"><figcaption>Fotografía comercial pendiente</figcaption></figure>
         <div class="detail-gallery" aria-label="Galería de producto" hidden></div>
       </div>
@@ -184,11 +184,11 @@
     </div>
     <section class="detail-related-section" aria-labelledby="related-heading">
       <h2 id="related-heading">Productos relacionados</h2>
-      <div class="detail-related"></div>
+      <div class="detail-related product-grid"></div>
     </section>
   </template>
   <main class="shell order-page" id="checkout" hidden>
-    <button type="button" class="order-link" data-edit-cart>← Volver al carrito</button>
+    <button type="button" class="order-link" data-edit-cart>Volver al carrito</button>
     <h1 tabindex="-1">Finalizar pedido</h1>
     <p class="order-note">Demostración · Puedes comprar como invitado</p>
     <div class="order-grid">
@@ -480,7 +480,7 @@
             <span class="cart-units"></span>
             <button type="button" data-cart-action="increase" aria-label="Aumentar cantidad">+</button>
           </div>
-          <button type="button" class="cart-remove" data-cart-action="remove">Eliminar</button>
+          <button type="button" class="cart-remove" data-cart-action="remove" aria-label="Eliminar producto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v6m4-6v6"/></svg></button>
         </div>
       </div>
       <strong class="cart-line-total"></strong>
@@ -564,7 +564,7 @@
       </form>
       <div class="auth-links">
         <button type="button" class="order-link" data-auth-next="recover">Recuperar contraseña</button>
-        <button type="button" class="order-link" data-auth-next="email" id="auth-back" hidden>← Volver a iniciar sesión</button>
+        <button type="button" class="order-link" data-auth-next="email" id="auth-back" hidden>Volver a iniciar sesión</button>
       </div>
       <p class="account-status" id="auth-status" role="status" aria-atomic="true"></p>
     </div>
@@ -689,7 +689,7 @@
   ]
 }
   </script>
-  <script src="product.js" defer></script>
+  <script src="product.js?v=productos-carrito" defer></script>
 </body>
 </html>
 

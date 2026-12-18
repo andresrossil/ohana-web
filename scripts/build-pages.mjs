@@ -6,7 +6,7 @@ const project = new URL('../', import.meta.url);
 const base = '/ohana-web/';
 const original = await readFile(new URL('index.html', project), 'utf8');
 const metadata = JSON.parse(original.match(/<script type="application\/json" id="route-metadata">([\s\S]*?)<\/script>/)[1]);
-const assets = new Set([...original.matchAll(/\bsrc="([^"]+)"/g)].map(match => decodeURIComponent(match[1])));
+const assets = new Set([...original.matchAll(/\bsrc="([^"]+)"/g)].map(match => decodeURIComponent(match[1].split('?')[0])));
 assets.add('style.css');
 const allowed = /^(?:style\.css|product\.js|INICIO\.png|FONDO CATALOGO\.png|assets\/(?:[\w-]+\/)*[\w-]+\.(?:png|jpe?g|webp))$/i;
 for (const file of assets) {
