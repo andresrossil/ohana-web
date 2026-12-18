@@ -31,6 +31,7 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
     slug,
     card,
     name,
+    publishedOn: card.dataset.publishedOn || '',
     photo,
     photos: [...card.querySelectorAll('figure img')],
     variants: [{ name: card.dataset.presentation || 'Presentación por confirmar', price }],
@@ -487,8 +488,27 @@ const catalogEntries = [...catalog.querySelectorAll('[data-product]')].map(card 
   const product = products.get(card.dataset.product);
   const category = card.dataset.category;
   const terms = [product.name, categoriesById.get(category), ...product.variants.map(variant => variant.name)];
-  return { card, category, searchable: normalizeSearch(terms.join(' ')) };
+  return { card, product, category, searchable: normalizeSearch(terms.join(' ')) };
 });
+
+const nameOrder = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+const sortComparators = {
+  az: (a, b) => nameOrder.compare(a.product.name, b.product.name),
+  za: (a, b) => nameOrder.compare(b.product.name, a.product.name),
+  // ISO dates are simulated in the catalog until publication data comes from the ERP.
+  recent: (a, b) => b.product.publishedOn.localeCompare(a.product.publishedOn),
+};
+
+const sortButtons = [...document.querySelectorAll('[data-catalog-sort]')];
+for (const button of sortButtons) {
+  button.addEventListener('click', () => {
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    const compare = sortComparators[button.dataset.catalogSort];
+    const ordered = compare ? [...catalogEntries].sort(compare) : catalogEntries;
+    catalog.append(...ordered.map(entry => entry.card));
+    for (const option of sortButtons) option.setAttribute('aria-pressed', String(option === button));
+  });
+}
 
 function filterCatalog() {
   const words = normalizeSearch(searchInput.value.trim()).split(/\s+/).filter(Boolean);

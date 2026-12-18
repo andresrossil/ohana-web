@@ -9,7 +9,7 @@
   <title>OHANA · Cosmética natural y bienestar</title>
   <meta name="description" content="Conoce la cosmética natural de OHANA y explora sus categorías de cuidado personal.">
   <base href="/">
-  <link rel="stylesheet" href="style.css?v=esencia-carrito">
+  <link rel="stylesheet" href="style.css?v=orden-catalogo">
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -78,24 +78,35 @@
           <button type="button" id="search-close" aria-label="Cerrar búsqueda">×</button>
         </div>
       </div>
-      <nav class="categories" aria-label="Categorías">
-        <button type="button" data-category-filter="todos" aria-pressed="true">Todos</button>
-        <button type="button" data-category-filter="jabones" aria-pressed="false">Jabones</button>
-        <button type="button" data-category-filter="cuerpo" aria-pressed="false">Cuidado facial y corporal</button>
-        <button type="button" data-category-filter="cabello" aria-pressed="false">Cuidado capilar</button>
-        <button type="button" data-category-filter="desodorantes" aria-pressed="false">Desodorantes</button>
-      </nav>
+      <div class="catalog-toolbar">
+        <nav class="categories" aria-label="Categorías">
+          <button type="button" data-category-filter="todos" aria-pressed="true">Todos</button>
+          <button type="button" data-category-filter="jabones" aria-pressed="false">Jabones</button>
+          <button type="button" data-category-filter="cuerpo" aria-pressed="false">Cuidado facial y corporal</button>
+          <button type="button" data-category-filter="cabello" aria-pressed="false">Cuidado capilar</button>
+          <button type="button" data-category-filter="desodorantes" aria-pressed="false">Desodorantes</button>
+        </nav>
+        <div class="catalog-sort" role="group" aria-labelledby="catalog-sort-label">
+          <span id="catalog-sort-label">Ordenar por:</span>
+          <div class="catalog-sort-options">
+            <button type="button" data-catalog-sort="default" aria-pressed="true">Predeterminado</button>
+            <button type="button" data-catalog-sort="az" aria-pressed="false">A-Z</button>
+            <button type="button" data-catalog-sort="za" aria-pressed="false">Z-A</button>
+            <button type="button" data-catalog-sort="recent" aria-pressed="false">Más recientes</button>
+          </div>
+        </div>
+      </div>
       <p class="catalog-empty" role="status" hidden>No encontramos productos con esos criterios.</p>
       <div class="products product-grid">
-        <article id="jabones" data-product="jabon" data-category="jabones" data-presentation="Barra corporal de 90 g"><a data-route="/producto/jabon" href="/producto/jabon" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/jabon.jpg" width="900" height="671" alt="Jabón corporal de tallow" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/jabon" href="/producto/jabon">Jabón de tallow</a></h3></div><p data-catalog-price="45">Q45</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article id="cuerpo" data-product="tallow" data-category="cuerpo" data-presentation="Piel sensible y piel madura"><a data-route="/producto/tallow" href="/producto/tallow" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/tallow.jpg" width="900" height="859" alt="Bálsamos de tallow OHANA" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/tallow" href="/producto/tallow">Whipped Tallow</a></h3></div><p data-catalog-price="85">Q85</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article id="cabello" data-product="shampoo" data-category="cabello" data-presentation="Barra de 60 g"><a data-route="/producto/shampoo" href="/producto/shampoo" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><figcaption>Fotografía comercial pendiente</figcaption></figure></a><div class="product-info"><div><h3><a data-route="/producto/shampoo" href="/producto/shampoo">Shampoo sólido</a></h3></div><p data-catalog-price="75">Q75</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article id="desodorantes" data-product="desodorante" data-category="desodorantes"><a data-route="/producto/desodorante" href="/producto/desodorante" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/desodorante.jpg" width="789" height="900" alt="Desodorante en barra OHANA" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/desodorante" href="/producto/desodorante">Desodorante en barra</a></h3></div><p data-catalog-price="65">Q65</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article data-product="body-butter" data-category="cuerpo"><a data-route="/producto/body-butter" href="/producto/body-butter" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/body-butter.jpg" width="727" height="900" alt="Manteca corporal" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/body-butter" href="/producto/body-butter">Manteca corporal</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article data-product="lip-balm" data-category="cuerpo"><a data-route="/producto/lip-balm" href="/producto/lip-balm" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/lip-balm.jpg" width="696" height="900" alt="Bálsamo labial" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/lip-balm" href="/producto/lip-balm">Bálsamo labial</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article data-product="magnesio" data-category="cuerpo"><a data-route="/producto/magnesio" href="/producto/magnesio" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/magnesio.jpg" width="900" height="900" alt="Loción de magnesio" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/magnesio" href="/producto/magnesio">Loción de magnesio</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article data-product="repelente" data-category="cuerpo"><a data-route="/producto/repelente" href="/producto/repelente" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/repelente.jpg" width="814" height="900" alt="Bálsamo repelente" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/repelente" href="/producto/repelente">Bálsamo repelente</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
-        <article data-product="tonico" data-category="cuerpo"><a data-route="/producto/tonico" href="/producto/tonico" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/tonico.jpg" width="721" height="900" alt="Tónico facial" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/tonico" href="/producto/tonico">Tónico facial</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article id="jabones" data-product="jabon" data-published-on="2026-11-14" data-category="jabones" data-presentation="Barra corporal de 90 g"><a data-route="/producto/jabon" href="/producto/jabon" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/jabon.jpg" width="900" height="671" alt="Jabón corporal de tallow" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/jabon" href="/producto/jabon">Jabón de tallow</a></h3></div><p data-catalog-price="45">Q45</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article id="cuerpo" data-product="tallow" data-published-on="2026-12-09" data-category="cuerpo" data-presentation="Piel sensible y piel madura"><a data-route="/producto/tallow" href="/producto/tallow" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/tallow.jpg" width="900" height="859" alt="Bálsamos de tallow OHANA" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/tallow" href="/producto/tallow">Whipped Tallow</a></h3></div><p data-catalog-price="85">Q85</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article id="cabello" data-product="shampoo" data-published-on="2026-12-12" data-category="cabello" data-presentation="Barra de 60 g"><a data-route="/producto/shampoo" href="/producto/shampoo" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><figcaption>Fotografía comercial pendiente</figcaption></figure></a><div class="product-info"><div><h3><a data-route="/producto/shampoo" href="/producto/shampoo">Shampoo sólido</a></h3></div><p data-catalog-price="75">Q75</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article id="desodorantes" data-product="desodorante" data-published-on="2026-11-25" data-category="desodorantes"><a data-route="/producto/desodorante" href="/producto/desodorante" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/desodorante.jpg" width="789" height="900" alt="Desodorante en barra OHANA" loading="lazy" decoding="async"></figure></a><div class="product-info"><div><h3><a data-route="/producto/desodorante" href="/producto/desodorante">Desodorante en barra</a></h3></div><p data-catalog-price="65">Q65</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article data-product="body-butter" data-published-on="2026-12-02" data-category="cuerpo"><a data-route="/producto/body-butter" href="/producto/body-butter" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/body-butter.jpg" width="727" height="900" alt="Manteca corporal" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/body-butter" href="/producto/body-butter">Manteca corporal</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article data-product="lip-balm" data-published-on="2026-11-19" data-category="cuerpo"><a data-route="/producto/lip-balm" href="/producto/lip-balm" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/lip-balm.jpg" width="696" height="900" alt="Bálsamo labial" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/lip-balm" href="/producto/lip-balm">Bálsamo labial</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article data-product="magnesio" data-published-on="2026-11-30" data-category="cuerpo"><a data-route="/producto/magnesio" href="/producto/magnesio" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/magnesio.jpg" width="900" height="900" alt="Loción de magnesio" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/magnesio" href="/producto/magnesio">Loción de magnesio</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article data-product="repelente" data-published-on="2026-12-05" data-category="cuerpo"><a data-route="/producto/repelente" href="/producto/repelente" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/repelente.jpg" width="814" height="900" alt="Bálsamo repelente" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/repelente" href="/producto/repelente">Bálsamo repelente</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
+        <article data-product="tonico" data-published-on="2026-12-15" data-category="cuerpo"><a data-route="/producto/tonico" href="/producto/tonico" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/tonico.jpg" width="721" height="900" alt="Tónico facial" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/tonico" href="/producto/tonico">Tónico facial</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
       </div>
     </main>
     <main class="route-page essence-story" id="esencia" aria-labelledby="essence-title" hidden>
@@ -705,7 +716,7 @@
   ]
 }
   </script>
-  <script src="product.js?v=esencia-carrito" defer></script>
+  <script src="product.js?v=orden-catalogo" defer></script>
 </body>
 </html>
 
