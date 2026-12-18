@@ -43,3 +43,14 @@ Prioridad antes de publicar: acceso entre clientes, catálogo, costos, inventari
 El workflow **Desplegar demostración en GitHub Pages** publica únicamente los archivos que `node scripts/build-pages.mjs` selecciona para la tienda. La URL prevista es `https://andresrossil.github.io/ohana-web/`. Para habilitar el primer despliegue, selecciona **GitHub Actions** en **Settings → Pages** y ejecuta el workflow desde `main`. Después, los cambios de `main` se despliegan automáticamente con Pages habilitado.
 
 El sitio de demostración conserva `noindex` y usa exclusivamente cuentas ficticias. Las pruebas de desarrollo, los documentos fuente y los secretos de Actions quedan fuera del artefacto.
+
+## Campos para la futura sincronización del catálogo
+
+La configuración comercial de cada producto deberá proveer estos campos a OHANA WEB durante la integración.
+
+| Campo comercial | Dato que consume la web | Uso |
+| --- | --- | --- |
+| Orden de exhibición web | Número entero opcional, editable desde el ERP. En la maqueta se representa con `data-web-display-order`. | En «Recomendados», los números menores van primero. Conviene asignar 10, 20, 30 y así sucesivamente para insertar productos entre posiciones. Los empates y los productos sin prioridad se ordenan por nombre, con estos últimos al final. |
+| Fecha de publicación comercial | Fecha opcional en formato ISO `AAAA-MM-DD`. En la maqueta se representa con `data-published-on`. | En «Más recientes», las fechas más nuevas van primero. Los empates se ordenan por nombre y los productos sin fecha van al final. |
+
+Estos criterios también se aplican con categorías y búsqueda activas. Los valores actuales son de demostración y se sustituirán por los campos comerciales sincronizados.

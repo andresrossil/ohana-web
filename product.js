@@ -32,6 +32,7 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
     card,
     name,
     publishedOn: card.dataset.publishedOn || '',
+    webDisplayOrder: Number(card.dataset.webDisplayOrder ?? Infinity),
     photo,
     photos: [...card.querySelectorAll('figure img')],
     variants: [{ name: card.dataset.presentation || 'Presentación por confirmar', price }],
@@ -492,23 +493,27 @@ const catalogEntries = [...catalog.querySelectorAll('[data-product]')].map(card 
 });
 
 const nameOrder = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+const compareProductNames = (a, b) => nameOrder.compare(a.product.name, b.product.name);
 const sortComparators = {
-  az: (a, b) => nameOrder.compare(a.product.name, b.product.name),
-  za: (a, b) => nameOrder.compare(b.product.name, a.product.name),
+  recommended: (a, b) => a.product.webDisplayOrder - b.product.webDisplayOrder || compareProductNames(a, b),
+  az: compareProductNames,
+  za: (a, b) => compareProductNames(b, a),
   // ISO dates are simulated in the catalog until publication data comes from the ERP.
-  recent: (a, b) => b.product.publishedOn.localeCompare(a.product.publishedOn),
+  recent: (a, b) => b.product.publishedOn.localeCompare(a.product.publishedOn) || compareProductNames(a, b),
 };
 
 const sortButtons = [...document.querySelectorAll('[data-catalog-sort]')];
-for (const button of sortButtons) {
-  button.addEventListener('click', () => {
-    if (button.getAttribute('aria-pressed') === 'true') return;
-    const compare = sortComparators[button.dataset.catalogSort];
-    const ordered = compare ? [...catalogEntries].sort(compare) : catalogEntries;
-    catalog.append(...ordered.map(entry => entry.card));
-    for (const option of sortButtons) option.setAttribute('aria-pressed', String(option === button));
-  });
+function applyCatalogSort(button) {
+  const compare = sortComparators[button.dataset.catalogSort];
+  const ordered = [...catalogEntries].sort(compare);
+  catalog.append(...ordered.map(entry => entry.card));
+  for (const option of sortButtons) option.setAttribute('aria-pressed', String(option === button));
 }
+
+for (const button of sortButtons) {
+  button.addEventListener('click', () => applyCatalogSort(button));
+}
+applyCatalogSort(sortButtons.find(button => button.getAttribute('aria-pressed') === 'true'));
 
 function filterCatalog() {
   const words = normalizeSearch(searchInput.value.trim()).split(/\s+/).filter(Boolean);
