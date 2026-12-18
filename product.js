@@ -222,7 +222,7 @@ function showCartAdded(product, variant, quantity) {
 cartAdded.querySelector('.cart-added-close').addEventListener('click', dismissCartAdded);
 
 function updateDockVisibility() {
-  const visible = wideCart.matches && demoCart.size > 0 && !['/checkout', '/pedido-demo'].includes(currentPath());
+  const visible = wideCart.matches && demoCart.size > 0 && !['/', '/nuestra-esencia', '/contacto', '/checkout', '/pedido-demo'].includes(currentPath());
   if (!demoCart.size) dockCollapsed = false;
   cartDock.hidden = !visible;
   document.body.classList.toggle('has-cart-dock', visible);
@@ -1392,7 +1392,7 @@ function routeHref(path) {
   return embeddedPreview ? '#' + path : siteBase + path;
 }
 
-function goTo(path) {
+function goTo(path, pointer = false) {
   if (currentPath() !== path) {
     if (embeddedPreview) {
       location.hash = path;
@@ -1400,10 +1400,10 @@ function goTo(path) {
     }
     history.pushState(null, '', routeHref(path));
   }
-  navigate();
+  navigate({ pointer });
 }
 
-function navigate() {
+function navigate({ pointer = false, initial = false } = {}) {
   const path = currentPath();
   if (path === '/checkout' || path === '/pedido-demo') dismissCartAdded();
   closeAccountMenu();
@@ -1444,14 +1444,20 @@ function navigate() {
   document.querySelector('.skip').href = '#' + page.id;
   window.scrollTo(0, 0);
   if (category && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
-  else heading?.focus({ preventScroll: true });
+  else if (heading) {
+    if (heading.id === 'essence-title') {
+      heading.classList.toggle('pointer-focus', pointer || initial);
+      heading.addEventListener('blur', () => heading.classList.remove('pointer-focus'), { once: true });
+    }
+    heading.focus({ preventScroll: true });
+  }
 }
 
 document.addEventListener('click', event => {
   const link = event.target.closest('a[data-route]');
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  goTo(link.dataset.route);
+  goTo(link.dataset.route, event.detail > 0);
 });
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
@@ -1478,7 +1484,7 @@ function handleQuickPurchase(event) {
 catalog.addEventListener('click', handleQuickPurchase);
 detail.addEventListener('click', handleQuickPurchase);
 initQuickPurchase();
-navigate();
+navigate({ initial: true });
 
 const contactForm = document.querySelector('.contact-form');
 const contactSend = contactForm.querySelector('#contact-send');

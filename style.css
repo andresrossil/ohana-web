@@ -336,7 +336,23 @@ main[hidden] { display: none; }
 .essence-home img { aspect-ratio: 4 / 3; object-fit: cover; object-position: center 45%; }
 .essence-copy h1, .essence-copy h2 { margin: 0 0 .75rem; font-size: clamp(1.8rem, 3.1vw, 3rem); }
 .essence-copy p { max-width: 43ch; margin-bottom: .85rem; }
-.essence-story-close { margin-top: clamp(1.5rem, 5vw, 3.5rem); }
+.essence-story { padding-block: 0; }
+.essence-story-intro, .essence-story-close, .essence-values { padding-block: clamp(1.2rem, 2.5vw, 2.15rem); }
+.essence-story-intro .essence-copy p:last-child { margin-bottom: 0; }
+#essence-title.pointer-focus:focus { outline: none; }
+.essence-philosophy { background: var(--beige); }
+.essence-story-close figure { width: min(100%, 25rem); justify-self: center; }
+.essence-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem clamp(1rem, 3vw, 2.5rem);
+  text-align: center;
+}
+.essence-values h2 { margin: 0 0 .45rem; font-size: clamp(1.2rem, 2vw, 1.55rem); }
+.essence-values p { max-width: 32ch; margin-inline: auto; }
+@media (max-width: 700px) {
+  .essence-values { grid-template-columns: 1fr; }
+}
 .essence-story-close > p { max-width: 27ch; font: clamp(1.25rem, 2.2vw, 1.85rem)/1.25 Georgia, serif; }
 .site-footer { display: block; background: #3b2d22; color: #fbf7ef; border-top: 0; padding: 0; }
 .site-footer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem clamp(.6rem, 3vw, 2rem); padding-block: 1.05rem .9rem; }
@@ -554,10 +570,9 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .cart-dock-top strong { color: var(--terracotta); }
 .cart-dock-toggle { display: block; margin-left: auto; }
 .cart-dock-items { margin: 0; padding: 0 .65rem; list-style: none; overflow: auto; overscroll-behavior: contain; }
-.cart-dock .cart-line { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .35rem .5rem; }
+.cart-dock .cart-line { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .2rem .5rem; }
 .cart-dock .cart-line h3 { font-size: .95rem; }
-.cart-dock .cart-line-total { grid-column: 2; justify-self: end; max-width: none; }
-.cart-dock .cart-line-total::before { content: 'Importe: '; }
+.cart-dock .cart-line-total { grid-column: 2; justify-self: start; max-width: none; text-align: left; }
 .cart-dock .cart-line-actions { gap: .25rem; }
 .cart-dock-actions { border-top: 1px solid var(--line); }
 .cart-dock-actions button { width: 100%; }

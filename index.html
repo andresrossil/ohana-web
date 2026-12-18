@@ -9,7 +9,7 @@
   <title>OHANA · Cosmética natural y bienestar</title>
   <meta name="description" content="Conoce la cosmética natural de OHANA y explora sus categorías de cuidado personal.">
   <base href="/">
-  <link rel="stylesheet" href="style.css?v=productos-carrito">
+  <link rel="stylesheet" href="style.css?v=esencia-carrito">
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -98,8 +98,8 @@
         <article data-product="tonico" data-category="cuerpo"><a data-route="/producto/tonico" href="/producto/tonico" class="card-photo" tabindex="-1" aria-hidden="true"><figure class="photo"><img src="assets/products/tonico.jpg" width="721" height="900" alt="Tónico facial" loading="lazy" decoding="async"></figure></a><div class="product-info"><h3><a data-route="/producto/tonico" href="/producto/tonico">Tónico facial</a></h3><p data-catalog-price="">Precio por confirmar</p><p class="catalog-availability" hidden>Disponible</p></div></article>
       </div>
     </main>
-    <main class="shell route-page essence-story" id="esencia" aria-labelledby="essence-title" hidden>
-    <div class="essence-editorial">
+    <main class="route-page essence-story" id="esencia" aria-labelledby="essence-title" hidden>
+    <div class="shell essence-editorial essence-story-intro">
       <div class="essence-copy">
         <h1 id="essence-title" tabindex="-1">Nuestra esencia</h1>
         <p>OHANA nace de la búsqueda de una manera más sencilla y consciente de cuidar de nuestra familia.</p>
@@ -107,10 +107,26 @@
       </div>
       <figure><img src="assets/products/portada.jpg" width="1600" height="900" alt="Portada del catálogo de OHANA, con un frasco de tallow en la mano" decoding="async"></figure>
     </div>
-    <div class="essence-editorial essence-story-close">
-      <figure><img src="assets/products/jabon.jpg" width="900" height="671" alt="Barras de jabón artesanal de tallow OHANA" loading="lazy" decoding="async"></figure>
-      <p>Creemos que el cuidado diario comienza con lo esencial.</p>
-    </div>
+    <section class="essence-philosophy" aria-label="Filosofía de la marca">
+      <div class="shell essence-editorial essence-story-close">
+        <figure><img src="assets/products/jabon.jpg" width="900" height="671" alt="Barras de jabón artesanal de tallow OHANA" loading="lazy" decoding="async"></figure>
+        <p>Creemos que el cuidado diario comienza con lo esencial.</p>
+      </div>
+    </section>
+    <section class="shell essence-values" aria-label="Valores de la marca">
+      <div>
+        <h2>Elaboración artesanal</h2>
+        <p>Elaboramos nuestros productos cuidadosamente.</p>
+      </div>
+      <div>
+        <h2>Ingredientes tradicionales</h2>
+        <p>Recuperamos el valor de los ingredientes tradicionales.</p>
+      </div>
+      <div>
+        <h2>Cuidado consciente</h2>
+        <p>Buscamos una manera más sencilla de cuidar de nuestra familia.</p>
+      </div>
+    </section>
   </main>
   <main class="shell route-page" id="contact-page" hidden>
     <div class="contact-grid">
@@ -689,7 +705,7 @@
   ]
 }
   </script>
-  <script src="product.js?v=productos-carrito" defer></script>
+  <script src="product.js?v=esencia-carrito" defer></script>
 </body>
 </html>
 
