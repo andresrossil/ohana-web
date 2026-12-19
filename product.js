@@ -460,11 +460,10 @@ confirmButton.addEventListener('click', () => {
   confirmationCustomer = signedInCustomer;
   document.querySelector('#confirmation-orders').hidden = !confirmationCustomer;
   checkoutAddressChoice.value = '';
-  checkoutAddressOwner = null;
+  checkoutAddressOwner = undefined;
   appliedDelivery = null;
   orderForm.reset();
   checkoutDrafts.delete(signedInCustomer);
-  checkoutDrafts.delete(null);
   demoCart.clear();
   updateCart();
   goTo('/pedido-demo');
@@ -639,18 +638,24 @@ function notifySession(title, message) {
 
 function switchCheckoutDraft(customer) {
   if (customer === signedInCustomer) return;
-  restoreManualDelivery();
-  const fields = [...orderForm.querySelectorAll('[name]')];
-  const draft = new FormData(orderForm);
-  checkoutDrafts.set(signedInCustomer, draft);
-  const next = checkoutDrafts.get(customer) || (!signedInCustomer && customer ? draft : null);
-  for (const field of fields) {
-    const value = next?.get(field.name) || '';
+  if (checkoutAddressOwner === signedInCustomer) {
+    checkoutDrafts.set(signedInCustomer, {
+      fields: new FormData(orderForm),
+      addressId: checkoutAddressChoice.value,
+      appliedDelivery,
+    });
+  }
+  const next = checkoutDrafts.get(customer);
+  for (const field of orderForm.querySelectorAll('[name]')) {
+    const value = next?.fields.get(field.name) || '';
     if (field.type === 'radio') field.checked = field.value === value;
     else field.value = value;
     field.setCustomValidity('');
   }
-  checkoutAddressChoice.value = '';
+  appliedDelivery = next?.appliedDelivery ?? null;
+  checkoutAddressChoice.replaceChildren(new Option('Usar otra dirección', ''));
+  checkoutAddressLabel.value = checkoutAddressStatus.textContent = '';
+  checkoutAddressOwner = undefined;
 }
 
 function fillProfile() {
@@ -710,11 +715,12 @@ function setDemoSession(customer, message) {
   if (!demoSignedIn) {
     for (const field of accountPanel.querySelectorAll('.account-avatar, [data-profile-greeting], [data-profile-full-name], [data-profile-email]')) field.replaceChildren();
   }
-  checkoutAccount.textContent = demoSignedIn ? 'Mi cuenta · Sesión de prueba' : 'Iniciar sesión';
+  checkoutAccount.hidden = demoSignedIn;
+  document.querySelector('#checkout-guest-note').hidden = demoSignedIn;
   accountMenu.querySelector('[data-menu-guest]').hidden = demoSignedIn;
   accountMenu.querySelector('[data-menu-session]').hidden = !demoSignedIn;
   if (!accountPanel.hidden) renderAccountRoute(currentPath(), message);
-  if (!checkout.hidden) renderCheckoutAddresses();
+  if (!checkout.hidden) renderCheckout();
 }
 
 function closeAccountMenu(restoreFocus = false) {
@@ -1262,9 +1268,12 @@ function restoreManualDelivery() {
 }
 
 function renderCheckoutAddresses() {
-  const original = checkoutAddressChoice.value;
   const ownerChanged = checkoutAddressOwner !== signedInCustomer;
-  if (ownerChanged || (original && !savedAddresses.some(address => address.id === original))) restoreManualDelivery();
+  const draft = ownerChanged ? checkoutDrafts.get(signedInCustomer) : null;
+  const original = ownerChanged ? draft?.addressId : checkoutAddressChoice.value;
+  if (ownerChanged && !draft && demoProfile) {
+    for (const name of ['fullName', 'phone', 'email']) orderForm.elements[name].value = demoProfile[name] || '';
+  }
   const addressField = document.querySelector('#checkout-saved-address');
   addressField.hidden = !demoSignedIn;
   document.querySelector('.checkout-save-address').hidden = !demoSignedIn;
@@ -1272,15 +1281,20 @@ function renderCheckoutAddresses() {
   for (const address of savedAddresses) {
     checkoutAddressChoice.add(new Option(address.label + (address.preferred ? ' · Predeterminada' : ''), address.id));
   }
-  if (!ownerChanged && savedAddresses.some(address => address.id === original)) checkoutAddressChoice.value = original;
-  if (ownerChanged) checkoutAddressLabel.value = checkoutAddressStatus.textContent = '';
+  const selected = savedAddresses.find(address => address.id === original);
+  if (selected) checkoutAddressChoice.value = selected.id;
+  else if (original) restoreManualDelivery();
+  if (ownerChanged && !draft) {
+    const preferred = savedAddresses.find(address => address.preferred);
+    if (preferred) {
+      checkoutAddressChoice.value = preferred.id;
+      applyCheckoutAddress(preferred);
+    }
+  }
   checkoutAddressOwner = signedInCustomer;
 }
 
-checkoutAddressChoice.addEventListener('change', () => {
-  restoreManualDelivery();
-  checkoutAddressStatus.textContent = '';
-  const address = savedAddresses.find(item => item.id === checkoutAddressChoice.value);
+function applyCheckoutAddress(address) {
   if (!address) return;
   const previous = Object.fromEntries(deliveryNames.map(name => [name, orderForm.elements[name].value]));
   const values = Object.fromEntries(deliveryNames.map(name => [name, address[name]]));
@@ -1289,6 +1303,12 @@ checkoutAddressChoice.addEventListener('change', () => {
     orderForm.elements[name].value = values[name];
     orderForm.elements[name].setCustomValidity('');
   }
+}
+
+checkoutAddressChoice.addEventListener('change', () => {
+  restoreManualDelivery();
+  checkoutAddressStatus.textContent = '';
+  applyCheckoutAddress(savedAddresses.find(item => item.id === checkoutAddressChoice.value));
 });
 
 document.querySelector('#checkout-save-address').addEventListener('click', () => {

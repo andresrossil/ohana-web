@@ -216,13 +216,13 @@
     </section>
   </template>
   <main class="shell order-page" id="checkout" hidden>
-    <button type="button" class="order-link" data-edit-cart>Volver al carrito</button>
+    <button type="button" class="order-secondary" data-edit-cart>Volver al carrito</button>
     <h1 tabindex="-1">Finalizar pedido</h1>
-    <p class="order-note">Demostración · Puedes comprar como invitado</p>
+    <p class="order-note">Demostración<span id="checkout-guest-note"> · Puedes comprar como invitado</span></p>
     <div class="order-grid">
       <form class="order-form">
         <fieldset>
-          <legend>Datos del cliente</legend>
+          <legend>Información de contacto</legend>
           <label class="order-wide">Nombre completo<input name="fullName" autocomplete="name" required></label>
           <label>Número de WhatsApp<span class="account-phone"><span>+502</span><input name="phone" type="tel" autocomplete="tel-national" inputmode="tel" required></span></label>
           <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
@@ -717,7 +717,7 @@
   ]
 }
   </script>
-  <script src="product.js?v=catalogo-alineado" defer></script>
+  <script src="product.js?v=checkout-perfil" defer></script>
 </body>
 </html>
 
