@@ -1,0 +1,62 @@
+const origin = 'https://fkkmhdwgldddoylnxnnh.supabase.co';
+const company = 'a660e7dc-bdc5-4f7c-a9bb-02946ef3fe70';
+// A publishable key identifies the commercial storefront. Storage RLS authorizes each request.
+const apikey = 'sb_publishable_GCvZK0RfcbRs4UEKQQOM0w_cn_UCGkh';
+function element(tag, value) {
+  const node = document.createElement(tag);
+  if (value !== undefined && value !== null) node.textContent = value;
+  return node;
+}
+
+async function photo(path, label) {
+  if (typeof path !== 'string' || !path.startsWith(company + '/')) return null;
+  const parts = path.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..')) return null;
+  try {
+    const response = await fetch(origin + '/storage/v1/object/authenticated/catalog-images/' +
+      parts.map(encodeURIComponent).join('/'), {
+      headers: { apikey }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(blob.type)) return null;
+    const url = URL.createObjectURL(blob);
+    const img = element('img');
+    img.alt = label;
+    img.src = url;
+    try {
+      await img.decode();
+      return img;
+    } catch {
+      URL.revokeObjectURL(url);
+      return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
+async function loadCatalog() {
+  const response = await fetch(origin + '/rest/v1/rpc/web_catalog_v1', {
+    method: 'POST', cache: 'no-store', redirect: 'error',
+    headers: { apikey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_company: company }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error('Catálogo no disponible');
+  return response.json();
+}
+
+let data;
+try {
+  data = await loadCatalog();
+} catch {
+  data = { categories: [], products: [], failed: true };
+}
+const paths = new Set([
+  ...data.categories.map(item => item.photo_path),
+  ...data.products.flatMap(item => [item.photo_path, ...(item.gallery_paths || [])]),
+].filter(Boolean));
+const images = new Map(await Promise.all([...paths].map(async path => [path, await photo(path, '')])));
+globalThis.ohanaDevelopmentCatalog = { ...data, images, production: true };
+await import('./product.js?v=catalogo-comercial-1');

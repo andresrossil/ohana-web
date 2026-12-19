@@ -12,7 +12,7 @@ function element(tag, value) {
   return node;
 }
 
-async function photo(path, label) {
+export async function photo(path, label) {
   if (typeof path !== 'string' || !path.startsWith(company + '/')) return null;
   const parts = path.split('/');
   if (parts.some(part => !part || part === '.' || part === '..')) return null;
@@ -31,8 +31,9 @@ async function photo(path, label) {
     try {
       await img.decode();
       return img;
-    } finally {
+    } catch {
       URL.revokeObjectURL(url);
+      return null;
     }
   } catch {
     return null;
@@ -57,7 +58,7 @@ async function productCard(product) {
   return article;
 }
 
-try {
+export async function loadDevelopmentCatalog() {
   const response = await fetch(origin + '/rest/v1/rpc/web_catalog_v1', {
     method: 'POST', cache: 'no-store', redirect: 'error',
     headers: { apikey, 'Content-Type': 'application/json' },
@@ -65,7 +66,12 @@ try {
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error('Catálogo no disponible');
-  const { categories, products } = await response.json();
+  return response.json();
+}
+
+if (status && results) {
+try {
+  const { categories, products } = await loadDevelopmentCatalog();
   for (const category of categories) {
     const section = element('section');
     section.append(element('h2', category.name));
@@ -83,4 +89,6 @@ try {
   status.textContent = 'No se pudo cargar el catálogo de desarrollo.';
 } finally {
   results.setAttribute('aria-busy', 'false');
+}
+
 }

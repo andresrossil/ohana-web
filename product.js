@@ -4,6 +4,111 @@ const listing = document.querySelector('#contenido');
 const currency = new Intl.NumberFormat('es-GT', { style: 'currency', currency: 'GTQ' });
 const pending = 'Información pendiente de confirmar.';
 const products = new Map();
+const developmentCatalog = globalThis.ohanaDevelopmentCatalog;
+
+function textElement(tag, value) {
+  const element = document.createElement(tag);
+  element.textContent = value ?? '';
+  return element;
+}
+
+function developmentImage(path, name) {
+  const image = developmentCatalog.images.get(path)?.cloneNode();
+  if (image) image.alt = name;
+  return image;
+}
+
+function developmentLink(path, label) {
+  const link = textElement('a', label);
+  link.dataset.route = path;
+  const base = document.querySelector('meta[name=ohana-site-base]')?.content || '/';
+  link.href = developmentCatalog.production ? base + path.slice(1) : location.pathname + '#' + path;
+  return link;
+}
+
+function renderDevelopmentCards() {
+  const { categories, products: items, failed } = developmentCatalog;
+  const byId = new Map(categories.map(category => [category.id, category]));
+  const home = document.querySelector('.category-grid');
+  home.replaceChildren();
+  document.querySelector('.category-section').hidden = !categories.some(category => category.show_on_home);
+  const nav = document.querySelector('.catalog-toolbar .categories');
+  nav.querySelectorAll('[data-category-filter]:not([data-category-filter="todos"])').forEach(button => button.remove());
+  document.querySelector('.catalog .section-title p').textContent = developmentCatalog.production ? '' : 'Catálogo de prueba · ohana-dev';
+  if (failed) document.querySelector('.catalog-empty').textContent = 'No se pudo cargar el catálogo. Recarga para reintentar.';
+  for (const category of categories) {
+    const button = textElement('button', category.name);
+    button.type = 'button';
+    button.dataset.categoryFilter = category.slug;
+    button.setAttribute('aria-pressed', 'false');
+    nav.append(button);
+    if (!category.show_on_home) continue;
+    const entry = textElement('li');
+    const link = developmentLink('/productos/' + category.slug);
+    link.dataset.categoryEntry = category.slug;
+    const image = developmentImage(category.photo_path, '');
+    if (image) link.append(image);
+    else {
+      const placeholder = textElement('span');
+      placeholder.className = 'photo';
+      placeholder.setAttribute('aria-hidden', 'true');
+      link.append(placeholder);
+    }
+    link.append(textElement('span', category.name));
+    entry.append(link);
+    home.append(entry);
+  }
+
+  catalog.replaceChildren();
+  for (const item of items) {
+    const category = byId.get(item.category_id);
+    if (!category || !item.variants?.length) continue;
+    const card = textElement('article');
+    card.dataset.product = item.id;
+    card.dataset.category = category.slug;
+    const href = '/producto/' + item.id;
+    const imageLink = developmentLink(href);
+    imageLink.className = 'card-photo';
+    imageLink.tabIndex = -1;
+    imageLink.setAttribute('aria-hidden', 'true');
+    const figure = textElement('figure');
+    figure.className = 'photo';
+    const photos = [...new Set([item.photo_path, ...(item.gallery_paths || [])])]
+      .map(path => developmentImage(path, item.name)).filter(Boolean);
+    figure.append(photos[0] || textElement('figcaption', 'Fotografía no disponible'));
+    imageLink.append(figure);
+    const info = textElement('div');
+    info.className = 'product-info';
+    const title = textElement('h3');
+    title.append(developmentLink(href, item.name));
+    const titleRow = textElement('div');
+    titleRow.append(title);
+    const price = textElement('p');
+    price.dataset.catalogPrice = '';
+    const availability = textElement('p');
+    availability.className = 'catalog-availability';
+    info.append(titleRow, price, availability);
+    card.append(imageLink, info);
+    catalog.append(card);
+
+    products.set(item.id, {
+      ...item, card, slug: item.id, photo: photos[0], photos,
+      publishedOn: item.published_on || '',
+      webDisplayOrder: item.display_order ?? Infinity,
+      variants: item.variants.map(variant => ({ ...variant, available: variant.availability === 'Disponible' })),
+    });
+  }
+}
+
+if (developmentCatalog) {
+  renderDevelopmentCards();
+  document.querySelector('#account-toggle').style.display = 'none';
+  document.querySelector('#checkout-account').hidden = true;
+  if (developmentCatalog.production) {
+    for (const selector of ['.cart-checkout', '#dock-checkout']) document.querySelector(selector).style.display = 'none';
+  }
+}
+
 const tallow = {
   name: 'Whipped Tallow',
   description: 'Crema de sebo de res de ganado alimentado con pasto, pensada para el cuidado diario de la piel.',
@@ -27,7 +132,7 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
   const photo = card.querySelector('img');
   const priceLabel = card.querySelector('[data-catalog-price]');
   const price = priceLabel.dataset.catalogPrice === '' ? null : Number(priceLabel.dataset.catalogPrice);
-  const product = {
+  const product = products.get(slug) || {
     slug,
     card,
     name,
@@ -42,7 +147,7 @@ for (const card of catalog.querySelectorAll('article[data-product]')) {
   priceLabel.textContent = catalogPrice(product.variants);
   const availability = card.querySelector('.catalog-availability');
   const soldOut = product.variants.every(variant => variant.available === false);
-  availability.textContent = soldOut ? 'Agotado' : 'Disponible';
+  availability.textContent = soldOut ? (product.variants.some(variant => variant.availability === 'Consultar disponibilidad') ? 'Consultar disponibilidad' : 'Agotado') : 'Disponible';
   availability.dataset.soldOut = String(soldOut);
   availability.hidden = !soldOut && !product.variants.some(variant => Number.isFinite(variant.price) && variant.available !== false);
 }
@@ -63,9 +168,20 @@ function showProduct(product) {
   const back = detail.querySelector('.detail-back');
   back.dataset.route = categoryRoutes[selectedCategory];
   back.href = routeHref(back.dataset.route);
-  detail.querySelector('.detail-summary').textContent = product.description || 'Detalles comerciales pendientes de confirmar.';
+  const summary = detail.querySelector('.detail-summary');
+  summary.textContent = developmentCatalog ? product.summary || '' : product.description || 'Detalles comerciales pendientes de confirmar.';
+  summary.hidden = !summary.textContent;
   detail.querySelector('[data-description]').textContent = product.description || pending;
   detail.querySelector('[data-benefits]').textContent = product.benefits || pending;
+  if (developmentCatalog) {
+    const fields = [product.description, product.ingredients, product.benefits, product.directions, product.storage, product.delivery];
+    const sections = [...detail.querySelectorAll('.detail-sections details')];
+    sections.forEach((section, index) => {
+      section.querySelector('p').textContent = fields[index]?.trim() || '';
+      section.hidden = !section.querySelector('p').textContent;
+    });
+    detail.querySelector('.detail-sections').hidden = sections.every(section => section.hidden);
+  }
   const photo = detail.querySelector('.detail-photo');
   if (product.photo) {
     const mainPhoto = product.photo.cloneNode();
@@ -128,8 +244,8 @@ function showProduct(product) {
   function updateVariant() {
     const variant = product.variants[currentVariant()];
     detail.querySelector('.detail-price').textContent = variant.price === null ? 'Precio por confirmar' : currency.format(variant.price);
-    detail.querySelector('[data-ingredients]').textContent = variant.ingredients || pending;
-    detail.querySelector('.detail-availability').textContent = variant.available === false ? 'Agotado' : variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración';
+    if (!developmentCatalog) detail.querySelector('[data-ingredients]').textContent = variant.ingredients || pending;
+    detail.querySelector('.detail-availability').textContent = variant.availability || (variant.available === false ? 'Agotado' : variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración');
     addButton.disabled = variant.price === null || variant.available === false;
   }
   options.addEventListener('change', updateVariant);
@@ -154,7 +270,7 @@ function showProduct(product) {
   window.scrollTo(0, 0);
 }
 
-const cartKey = 'ohana-demo-cart-v1';
+const cartKey = developmentCatalog?.production ? 'ohana-commercial-cart-v1' : developmentCatalog ? 'ohana-dev-cart-v1' : 'ohana-demo-cart-v1';
 const cartPanel = document.querySelector('#cart-panel');
 const cartToggle = document.querySelector('#cart-toggle');
 const cartList = cartPanel.querySelector('.cart-list');
@@ -171,8 +287,8 @@ const demoCart = new Map();
 function cartProduct(key) {
   const [slug, index] = key.split('/');
   const product = products.get(slug);
-  const variant = product?.variants[Number(index)];
-  return variant && variant.price !== null ? { product, variant } : null;
+  const variant = developmentCatalog ? product?.variants.find(item => item.id === index) : product?.variants[Number(index)];
+  return variant && variant.price !== null && (!developmentCatalog || variant.available) ? { product, variant } : null;
 }
 
 try {
@@ -187,7 +303,7 @@ try {
 function addCartQuantity(product, variantIndex, quantity) {
   const variant = product.variants[variantIndex];
   if (!Number.isFinite(variant?.price) || variant.available === false) return false;
-  const key = product.slug + '/' + variantIndex;
+  const key = product.slug + '/' + (developmentCatalog ? variant.id : variantIndex);
   const next = (demoCart.get(key) || 0) + quantity;
   if (!Number.isSafeInteger(next) || next < 1) return false;
   demoCart.set(key, next);
@@ -1035,7 +1151,7 @@ function showOrderDetail(order) {
   showAccountView('order-detail');
 }
 
-const categoryRoutes = {
+const categoryRoutes = developmentCatalog ? Object.fromEntries([['todos', '/productos'], ...developmentCatalog.categories.map(category => [category.slug, '/productos/' + category.slug])]) : {
   todos: '/productos',
   jabones: '/productos/jabones',
   cuerpo: '/productos/cuidado-facial-corporal',
@@ -1434,7 +1550,7 @@ function currentPath() {
 }
 
 function routeHref(path) {
-  return embeddedPreview ? '#' + path : siteBase + path;
+  return embeddedPreview ? (developmentCatalog ? location.pathname : '') + '#' + path : siteBase + path;
 }
 
 function goTo(path, pointer = false) {
@@ -1457,12 +1573,13 @@ function navigate({ pointer = false, initial = false } = {}) {
   for (const page of routePages) page.hidden = true;
   const category = Object.keys(categoryRoutes).find(key => categoryRoutes[key] === path);
   const product = path.startsWith('/producto/') ? products.get(path.slice('/producto/'.length)) : null;
-  const accountRoute = /^\/mi-cuenta(?:\/(?:direcciones|datos-personales|seguridad)|\/pedidos(?:\/[\w-]+)?)?$/.test(path);
+  const accountRoute = !developmentCatalog && /^\/mi-cuenta(?:\/(?:direcciones|datos-personales|seguridad)|\/pedidos(?:\/[\w-]+)?)?$/.test(path);
   let page = staticPages.get(path) || missingPage;
   if (path === '/pedido-demo' && !hasConfirmation) page = checkout;
   if (category) page = catalogPage;
   if (product) page = detail;
   if (accountRoute) page = accountPanel;
+  if (developmentCatalog?.production && ['/checkout', '/pedido-demo'].includes(path)) page = catalogPage;
   const policyTitle = policyTitles.get(path);
   if (policyTitle) {
     policyPage.querySelector('#terms-returns').hidden = path !== '/terminos-y-condiciones';
@@ -1573,7 +1690,7 @@ function initQuickPurchase() {
       action = document.createElement('button');
       action.type = 'button';
       action.disabled = soldOut;
-      action.textContent = soldOut ? 'Agotado' : 'Agregar al carrito';
+      action.textContent = soldOut ? (variants.some(variant => variant.availability === 'Consultar disponibilidad') ? 'Consultar disponibilidad' : 'Agotado') : 'Agregar al carrito';
       if (addDirect) action.dataset.quickAdd = product.slug;
     } else {
       action = document.createElement('a');

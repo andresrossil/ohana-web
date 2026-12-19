@@ -45,19 +45,30 @@ function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 }
 
+const commercialStore = template.replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=1"></script>');
+await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
+
 for (const [path, [title, description]] of Object.entries(metadata)) {
   if (!/^\/(?:[\w-]+(?:\/[\w-]+)*)?$/.test(path)) throw new Error('Ruta inválida: ' + path);
   const folder = join(output, path.slice(1));
   await mkdir(folder, { recursive: true });
-  const html = template
+  const html = commercialStore
     .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + '</title>')
     .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(description) + '">');
   await writeFile(join(folder, 'index.html'), html);
 }
+const testStore = join(output, 'tienda-dev');
+await mkdir(testStore, { recursive: true });
+const developmentStore = template
+  .replace('</head>', '  <meta name="ohana-embedded-preview" content="true">\n</head>')
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js"></script>')
+  .replace('Versión de demostración</span>', 'Tienda de prueba · ohana-dev</span>');
+await writeFile(join(testStore, 'index.html'), developmentStore);
+await copyFile(new URL('tienda-dev.js', project), join(output, 'tienda-dev.js'));
 const developmentCatalog = join(output, 'catalogo-dev');
 await mkdir(developmentCatalog, { recursive: true });
 await copyFile(new URL('catalog-dev.html', project), join(developmentCatalog, 'index.html'));
 await copyFile(new URL('catalog-dev.js', project), join(output, 'catalog-dev.js'));
-await writeFile(join(output, '404.html'), template);
+await writeFile(join(output, '404.html'), commercialStore);
 await writeFile(join(output, '.nojekyll'), '');
 console.log(output);
