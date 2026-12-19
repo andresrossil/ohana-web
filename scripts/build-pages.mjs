@@ -54,6 +54,10 @@ for (const [path, [title, description]] of Object.entries(metadata)) {
     .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(description) + '">');
   await writeFile(join(folder, 'index.html'), html);
 }
+const developmentCatalog = join(output, 'catalogo-dev');
+await mkdir(developmentCatalog, { recursive: true });
+await copyFile(new URL('catalog-dev.html', project), join(developmentCatalog, 'index.html'));
+await copyFile(new URL('catalog-dev.js', project), join(output, 'catalog-dev.js'));
 await writeFile(join(output, '404.html'), template);
 await writeFile(join(output, '.nojekyll'), '');
 console.log(output);
