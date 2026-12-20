@@ -8,6 +8,13 @@ async function check(request) {
   if (error) throw error;
   return data;
 }
+const company = 'a660e7dc-bdc5-4f7c-a9bb-02946ef3fe70';
+function rpc(name, params = {}) {
+  return check(db.rpc(name, { ...params, p_company: company }));
+}
+async function profile() {
+  return rpc('web_my_profile');
+}
 export const commercialAccount = {
   observe: callback => db.auth.onAuthStateChange(callback),
   login: (email, password) => check(db.auth.signInWithPassword({ email, password })),
@@ -22,12 +29,34 @@ export const commercialAccount = {
   },
   logout: () => check(db.auth.signOut({ scope: 'local' })),
   password: password => check(db.auth.updateUser({ password })),
-  saveProfile: (full_name, whatsapp) => check(db.auth.updateUser({ data: { full_name, whatsapp } })),
+  async saveProfile(full_name, whatsapp) {
+    if (await profile()) return rpc('web_update_my_profile', { p_name: full_name, p_whatsapp: whatsapp });
+    return check(db.auth.updateUser({ data: { full_name, whatsapp } }));
+  },
+  saveAddress: address => rpc('web_save_my_address', {
+    p_id: address.id || null, p_label: address.label, p_address: address.address,
+    p_department: address.department, p_municipality: address.municipality,
+    p_zone: address.zone, p_instructions: address.instructions, p_primary: Boolean(address.preferred),
+  }),
+  removeAddress: id => rpc('web_delete_my_address', { p_id: id }),
   async customer() {
     const { session } = await check(db.auth.getSession());
     if (!session) return null;
     const { user } = await check(db.auth.getUser());
     if (!user?.email_confirmed_at) return null;
+    const linkedProfile = await profile();
+    if (linkedProfile) {
+      const addresses = await rpc('web_my_delivery_addresses');
+      return {
+        linked: true, verification: { email: true, phone: false }, orders: [],
+        profile: { fullName: linkedProfile.name, email: user.email, phone: (linkedProfile.whatsapp || '').replace(/^\+502/, '') },
+        addresses: addresses.map(address => ({
+          id: address.id, label: address.label, address: address.address, department: address.department || '',
+          municipality: address.municipality || '', zone: address.zone || '',
+          instructions: address.instructions || '', preferred: address.is_primary,
+        })),
+      };
+    }
     const metadata = user.user_metadata || {};
     const name = typeof metadata.full_name === 'string' ? metadata.full_name.trim().slice(0, 120) : '';
     const phone = typeof metadata.whatsapp === 'string' ? metadata.whatsapp.slice(0, 20) : '';
