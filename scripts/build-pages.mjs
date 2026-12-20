@@ -51,7 +51,14 @@ function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 }
 
-const commercialStore = template.replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=1"></script>');
+const commercialStore = template
+  .replace('<div data-menu-guest>', '<div data-menu-guest><button type="button" id="account-open-home">Mi cuenta</button>')
+  .replace('<p class="account-note">Código ficticio <strong>123456</strong>. No se enviará ningún mensaje.</p>', '<label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>')
+  .replace('inputmode="numeric" maxlength="6" required', 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required')
+  .replace('Contraseña de prueba','Contraseña')
+  .replace('Iniciar sesión de prueba','Iniciar sesión')
+  .replace('Simular recuperación','Enviar código')
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=account-2"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 for (const [path, [title, description]] of Object.entries(metadata)) {
@@ -77,8 +84,7 @@ const developmentCatalog = join(output, 'catalogo-dev');
 await mkdir(developmentCatalog, { recursive: true });
 await copyFile(new URL('catalog-dev.html', project), join(developmentCatalog, 'index.html'));
 await copyFile(new URL('catalog-dev.js', project), join(output, 'catalog-dev.js'));
-await copyFile(new URL('cuenta-comercial.html', project), join(output, 'mi-cuenta', 'index.html'));
-await copyFile(new URL('cuenta-comercial.js', project), join(output, 'cuenta-comercial.js'));
+for (const file of ['cuenta-integrada.js', 'product-account.js']) await copyFile(new URL(file, project), join(output, file));
 await writeFile(join(output, '404.html'), commercialStore);
 await writeFile(join(output, '.nojekyll'), '');
 console.log(output);
