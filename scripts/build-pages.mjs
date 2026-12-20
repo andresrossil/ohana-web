@@ -60,11 +60,13 @@ for (const [path, [title, description]] of Object.entries(metadata)) {
 const testStore = join(output, 'tienda-dev');
 await mkdir(testStore, { recursive: true });
 const developmentStore = template
+  .replace('<head>', '<head>\n  <meta name="referrer" content="no-referrer">\n  <meta name="robots" content="noindex, nofollow">')
   .replace('</head>', '  <meta name="ohana-embedded-preview" content="true">\n</head>')
   .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js"></script>')
   .replace('Versión de demostración</span>', 'Tienda de prueba · ohana-dev</span>');
 await writeFile(join(testStore, 'index.html'), developmentStore);
 await copyFile(new URL('tienda-dev.js', project), join(output, 'tienda-dev.js'));
+for (const file of ['commercial-auth.js', 'supabase-dev.js', 'product-dev.js']) await copyFile(new URL(file, project), join(output, file));
 const developmentCatalog = join(output, 'catalogo-dev');
 await mkdir(developmentCatalog, { recursive: true });
 await copyFile(new URL('catalog-dev.html', project), join(developmentCatalog, 'index.html'));
