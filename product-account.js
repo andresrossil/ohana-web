@@ -117,7 +117,7 @@ if (developmentCatalog) {
   renderDevelopmentCards();
   if (!commercial) document.querySelector('#account-toggle').style.display = 'none';
   document.querySelector('#checkout-account').hidden = true;
-  if (developmentCatalog.production || commercial) {
+  if (developmentCatalog.production && !commercial) {
     for (const selector of ['.cart-checkout', '#dock-checkout']) document.querySelector(selector).style.display = 'none';
   }
 }
@@ -535,8 +535,11 @@ function orderSummary(target, lines = demoCart, shipping = shippingRate, order =
     items.append(item);
   }
   view.querySelector('[data-subtotal]').textContent = currency.format(order?.subtotal ?? subtotal);
-  view.querySelector('[data-shipping]').textContent = currency.format(order?.shipping ?? shipping);
-  view.querySelector('[data-total]').textContent = currency.format(order?.total ?? (subtotal + shipping));
+  view.querySelector('[data-shipping]').textContent = order?.shipping_pending
+    ? 'Envío por confirmar' : currency.format(order?.shipping ?? shipping);
+  view.querySelector('[data-total]').textContent = order?.shipping_pending
+    ? currency.format(order.subtotal) + ' sin envío' : currency.format(order?.total ?? (subtotal + shipping));
+  if (order?.shipping_pending) view.querySelector('[data-total]').parentElement.firstElementChild.textContent = 'Importe parcial';
   if (order) view.querySelector('[data-shipping]').parentElement.firstElementChild.textContent = 'Envío';
   if (order?.discount > 0) {
     const row = view.querySelector('[data-subtotal]').parentElement.cloneNode(true);
@@ -553,11 +556,59 @@ function renderCheckout() {
   const dates = deliveryDates();
   dateField.min = dates.today;
   if (!dateField.value) dateField.value = dates.suggested;
-  confirmButton.disabled = !demoCart.size;
+  renderCheckoutAddresses();
+  confirmButton.disabled = Boolean(commercial) || !demoCart.size;
+  if (commercial) {
+    refreshCheckoutQuote();
+    return;
+  }
   const summary = checkout.querySelector('[data-order-summary]');
   orderSummary(summary);
   checkout.querySelector('#checkout-visible-total').textContent = summary.querySelector('[data-total]')?.textContent || currency.format(0);
-  renderCheckoutAddresses();
+}
+
+const shippingPendingMessage = 'El costo de envío será confirmado por nuestro equipo según tu ubicación. Nos pondremos en contacto contigo para coordinar la entrega';
+let checkoutQuoteRevision = 0;
+async function refreshCheckoutQuote() {
+  const revision = ++checkoutQuoteRevision;
+  const summary = checkout.querySelector('[data-order-summary]');
+  const visibleTotal = checkout.querySelector('#checkout-visible-total');
+  const department = orderForm.elements.department.value;
+  visibleTotal.textContent = '';
+  if (!demoCart.size || !department) {
+    summary.textContent = demoCart.size ? 'Selecciona el departamento para cotizar el envío.' : 'Tu carrito está vacío.';
+    return;
+  }
+  summary.textContent = 'Actualizando cotización…';
+  try {
+    const items = [...demoCart].map(([key, quantity]) => ({ variant: cartProduct(key).variant.id, quantity }));
+    const quote = await commercial.quote(items, department);
+    if (revision !== checkoutQuoteRevision || checkout.hidden) return;
+    orderSummary(summary, demoCart, quote.shipping, {
+      ...quote,
+      items: quote.lines.map(line => ({
+        ...line, variant_id: line.variant, name: historyVariants.get(line.variant)?.product.name || 'Producto',
+      })),
+    });
+    visibleTotal.textContent = quote.shipping_pending
+      ? currency.format(quote.subtotal) + ' sin envío' : currency.format(quote.total);
+    if (quote.shipping_pending) {
+      const note = document.createElement('p');
+      note.textContent = shippingPendingMessage + '. La fecha definitiva está sujeta a coordinación.';
+      summary.append(note);
+    }
+  } catch {
+    if (revision !== checkoutQuoteRevision || checkout.hidden) return;
+    summary.textContent = 'No pudimos cotizar el carrito. Revisa las presentaciones e inténtalo de nuevo.';
+  }
+}
+
+if (commercial) {
+  const note = document.createElement('p');
+  note.textContent = 'La cotización está disponible. La confirmación de pedidos se habilitará al finalizar las pruebas.';
+  confirmButton.after(note);
+  confirmButton.disabled = true;
+  orderForm.elements.department.addEventListener('change', () => refreshCheckoutQuote());
 }
 
 checkout.querySelector('[data-edit-cart]').addEventListener('click', openCart);
@@ -576,7 +627,7 @@ orderForm.addEventListener('input', (event) => {
 });
 orderForm.addEventListener('submit', (event) => event.preventDefault());
 confirmButton.addEventListener('click', () => {
-  if (!demoCart.size) return;
+  if (commercial || !demoCart.size) return;
   const fields = orderForm.elements;
   for (const name of ['fullName', 'municipality', 'address']) {
     fields[name].setCustomValidity(fields[name].value.trim() ? '' : 'Completa este campo.');
@@ -1489,7 +1540,7 @@ function renderCheckoutAddresses() {
   }
   const addressField = document.querySelector('#checkout-saved-address');
   addressField.hidden = !demoSignedIn;
-  document.querySelector('.checkout-save-address').hidden = !demoSignedIn;
+  document.querySelector('.checkout-save-address').hidden = !demoSignedIn || Boolean(commercial && !signedInCustomer?.linked);
   checkoutAddressChoice.replaceChildren(new Option('Usar otra dirección', ''));
   for (const address of savedAddresses) {
     checkoutAddressChoice.add(new Option(address.label + (address.preferred ? ' · Predeterminada' : ''), address.id));
@@ -1522,10 +1573,28 @@ checkoutAddressChoice.addEventListener('change', () => {
   restoreManualDelivery();
   checkoutAddressStatus.textContent = '';
   applyCheckoutAddress(savedAddresses.find(item => item.id === checkoutAddressChoice.value));
+  if (commercial) refreshCheckoutQuote();
 });
 
-document.querySelector('#checkout-save-address').addEventListener('click', () => {
+document.querySelector('#checkout-save-address').addEventListener('click', async () => {
   if (!demoSignedIn || !validateAddress(orderForm.elements, checkoutAddressLabel)) return;
+  if (commercial) {
+    try {
+      const label = checkoutAddressLabel.value.trim();
+      const addressId = await commercial.saveAddress({ ...readDelivery(orderForm.elements), label });
+      await refreshCommercial();
+      if (addressId) {
+        checkoutAddressChoice.value = addressId;
+        applyCheckoutAddress(savedAddresses.find(item => item.id === addressId));
+        refreshCheckoutQuote();
+      }
+      checkoutAddressLabel.value = '';
+      checkoutAddressStatus.textContent = 'Dirección guardada.';
+    } catch {
+      checkoutAddressStatus.textContent = 'No se pudo guardar la dirección.';
+    }
+    return;
+  }
   const address = addDemoAddress(orderForm.elements, checkoutAddressLabel);
   renderCheckoutAddresses();
   checkoutAddressChoice.value = address.id;
@@ -1685,7 +1754,7 @@ function navigate({ pointer = false, initial = false } = {}) {
   if (category) page = catalogPage;
   if (product) page = detail;
   if (accountRoute) page = accountPanel;
-  if ((developmentCatalog?.production || commercial) && ['/checkout', '/pedido-demo'].includes(path)) page = catalogPage;
+  if ((developmentCatalog?.production || commercial) && (path === '/pedido-demo' || (path === '/checkout' && !commercial))) page = catalogPage;
   const policyTitle = policyTitles.get(path);
   if (policyTitle) {
     policyPage.querySelector('#terms-returns').hidden = path !== '/terminos-y-condiciones';

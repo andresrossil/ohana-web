@@ -33,6 +33,7 @@ export const commercialAccount = {
     if (await profile()) return rpc('web_update_my_profile', { p_name: full_name, p_whatsapp: whatsapp });
     return check(db.auth.updateUser({ data: { full_name, whatsapp } }));
   },
+  quote: (items, department) => rpc('web_cart_quote_v1', { p_items: items, p_department: department }),
   saveAddress: address => rpc('web_save_my_address', {
     p_id: address.id || null, p_label: address.label, p_address: address.address,
     p_department: address.department, p_municipality: address.municipality,
