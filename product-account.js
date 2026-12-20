@@ -501,16 +501,26 @@ function deliveryDates(now = new Date()) {
   return { today, suggested: day.toISOString().slice(0, 10) };
 }
 
-function orderSummary(target, lines = demoCart, shipping = shippingRate) {
-  if (!lines.size) {
+function orderSummary(target, lines = demoCart, shipping = shippingRate, order = null) {
+  const entries = order ? order.items.map(line => {
+    const variant = historyVariants.get(line.variant_id);
+    return {
+      product: { name: line.name, photo: variant?.product.photo },
+      variant: { name: variant?.name || '', price: line.unit_price },
+      quantity: line.quantity, amount: line.amount,
+    };
+  }) : [...lines].map(([key, quantity]) => {
+    const { product, variant } = cartProduct(key);
+    return { product, variant, quantity, amount: quantity * variant.price };
+  });
+  if (!entries.length && !order) {
     target.textContent = 'Tu carrito está vacío.';
     return;
   }
   const view = document.querySelector('#order-summary-template').content.cloneNode(true);
   const items = view.querySelector('.order-items');
   let subtotal = 0;
-  for (const [key, quantity] of lines) {
-    const { product, variant } = cartProduct(key);
+  for (const { product, variant, quantity, amount } of entries) {
     const item = document.querySelector('#order-item-template').content.firstElementChild.cloneNode(true);
     if (product.photo) {
       const thumbnail = product.photo.cloneNode();
@@ -520,14 +530,21 @@ function orderSummary(target, lines = demoCart, shipping = shippingRate) {
     item.querySelector('h3').textContent = product.name;
     item.querySelector('[data-variant]').textContent = variant.name;
     item.querySelector('[data-unit-price]').textContent = quantity + ' × ' + currency.format(variant.price) + ' por unidad';
-    const amount = quantity * variant.price;
     item.querySelector('[data-line-total]').textContent = currency.format(amount);
     subtotal += amount;
     items.append(item);
   }
-  view.querySelector('[data-subtotal]').textContent = currency.format(subtotal);
-  view.querySelector('[data-shipping]').textContent = currency.format(shipping);
-  view.querySelector('[data-total]').textContent = currency.format(subtotal + shipping);
+  view.querySelector('[data-subtotal]').textContent = currency.format(order?.subtotal ?? subtotal);
+  view.querySelector('[data-shipping]').textContent = currency.format(order?.shipping ?? shipping);
+  view.querySelector('[data-total]').textContent = currency.format(order?.total ?? (subtotal + shipping));
+  if (order) view.querySelector('[data-shipping]').parentElement.firstElementChild.textContent = 'Envío';
+  if (order?.discount > 0) {
+    const row = view.querySelector('[data-subtotal]').parentElement.cloneNode(true);
+    row.firstElementChild.textContent = 'Descuento';
+    row.querySelector('[data-subtotal]').removeAttribute('data-subtotal');
+    row.lastElementChild.textContent = currency.format(-order.discount);
+    view.querySelector('[data-shipping]').parentElement.before(row);
+  }
   target.replaceChildren(view);
 }
 
@@ -1121,11 +1138,21 @@ function sortedAccountOrders() {
   return [...accountOrders].sort((first, second) => second.purchased - first.purchased);
 }
 
+const historyVariants = new Map(developmentCatalog ? [...products.values()].flatMap(product =>
+  product.variants.map(variant => [variant.id, { ...variant, product }])) : []);
+
+function historyDeliveryDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? historyDate.format(new Date(value + 'T12:00:00Z')) : 'Por confirmar';
+}
+
 function renderOrderRows(list, orders) {
   list.replaceChildren();
   for (const order of orders) {
     const row = document.querySelector('#account-order-row').content.firstElementChild.cloneNode(true);
-    const included = [...new Map([...order.lines.keys()].map(key => {
+    const included = order.items ? [...new Map(order.items.map(line => {
+      const product = historyVariants.get(line.variant_id)?.product;
+      return [product?.slug || line.name, product || { name: line.name }];
+    })).values()] : [...new Map([...order.lines.keys()].map(key => {
       const { product } = cartProduct(key);
       return [product.slug, product];
     })).values()];
@@ -1155,9 +1182,9 @@ function renderOrderRows(list, orders) {
     time.dateTime = order.purchased.toISOString();
     time.textContent = 'Compra · ' + historyDate.format(order.purchased);
     const deliveryLabel = order.state === 'delivered' ? 'Entrega realizada' : 'Entrega programada';
-    row.querySelector('[data-history-delivery-list]').textContent = deliveryLabel + ' · ' + historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
+    row.querySelector('[data-history-delivery-list]').textContent = deliveryLabel + ' · ' + historyDeliveryDate(order.delivery);
     setOrderState(row.querySelector('.order-state'), order.state);
-    const total = [...order.lines].reduce((amount, [key, quantity]) =>
+    const total = order.total ?? [...order.lines].reduce((amount, [key, quantity]) =>
       amount + cartProduct(key).variant.price * quantity, order.shipping);
     row.querySelector('[data-history-total]').textContent = currency.format(total);
     const button = row.querySelector('button');
@@ -1204,10 +1231,10 @@ function showOrderDetail(order) {
   section.querySelector('[data-history-delivery-label]').textContent = order.state === 'delivered' ? 'Fecha de entrega realizada' : 'Fecha de entrega programada';
   section.querySelector('[data-history-tracking]').textContent = 'Seguimiento · ' + orderStates[order.state];
   section.querySelector('[data-history-purchased]').textContent = historyDate.format(order.purchased);
-  section.querySelector('[data-history-delivery]').textContent = historyDate.format(new Date(order.delivery + 'T12:00:00Z'));
+  section.querySelector('[data-history-delivery]').textContent = historyDeliveryDate(order.delivery);
   section.querySelector('[data-history-address]').textContent = order.address;
-  section.querySelector('[data-history-payment]').textContent = order.payment;
-  orderSummary(section.querySelector('[data-history-summary]'), order.lines, order.shipping);
+  section.querySelector('[data-history-payment]').textContent = ({ cash: 'Efectivo', transfer: 'Transferencia bancaria' })[order.payment] || order.payment;
+  orderSummary(section.querySelector('[data-history-summary]'), order.lines, order.shipping, order.items ? order : null);
   showAccountView('order-detail');
 }
 

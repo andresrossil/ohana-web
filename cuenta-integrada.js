@@ -48,9 +48,10 @@ export const commercialAccount = {
     const enrollment = linkedProfile ? 'linked' : await rpc('web_enroll_customer');
     if (enrollment === 'linked' && !linkedProfile) linkedProfile = await profile();
     if (linkedProfile) {
-      const addresses = await rpc('web_my_delivery_addresses');
+      const [addresses, history] = await Promise.all([rpc('web_my_delivery_addresses'), rpc('web_my_orders_v1')]);
       return {
-        linked: true, verification: { email: true, phone: false }, orders: [],
+        linked: true, verification: { email: true, phone: false },
+        orders: history.map(order => ({ ...order, purchased: new Date(order.purchased) })),
         profile: { fullName: linkedProfile.name, email: user.email, phone: (linkedProfile.whatsapp || '').replace(/^\+502/, '') },
         addresses: addresses.map(address => ({
           id: address.id, label: address.label, address: address.address, department: address.department || '',
