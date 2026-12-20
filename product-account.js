@@ -1744,7 +1744,7 @@ let commercialRevision = 0;
 async function refreshCommercial() {
   const revision = ++commercialRevision;
   const customer = await commercial.customer();
-  if (revision === commercialRevision) setDemoSession(customer, customer && !customer.linked ? 'Tu cuenta está verificada. OHANA revisará el vínculo con tu ficha.' : '');
+  if (revision === commercialRevision) setDemoSession(customer, customer && !customer.linked ? (customer.enrollment === 'needs_profile' ? 'Completa tu nombre y WhatsApp en Mis datos personales para activar tu ficha.' : 'Tu cuenta está verificada. OHANA revisará el vínculo con tu ficha.') : '');
 }
 async function commercialAction(action) {
   try { await action(); }

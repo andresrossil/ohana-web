@@ -44,7 +44,9 @@ export const commercialAccount = {
     if (!session) return null;
     const { user } = await check(db.auth.getUser());
     if (!user?.email_confirmed_at) return null;
-    const linkedProfile = await profile();
+    let linkedProfile = await profile();
+    const enrollment = linkedProfile ? 'linked' : await rpc('web_enroll_customer');
+    if (enrollment === 'linked' && !linkedProfile) linkedProfile = await profile();
     if (linkedProfile) {
       const addresses = await rpc('web_my_delivery_addresses');
       return {
@@ -60,7 +62,7 @@ export const commercialAccount = {
     const metadata = user.user_metadata || {};
     const name = typeof metadata.full_name === 'string' ? metadata.full_name.trim().slice(0, 120) : '';
     const phone = typeof metadata.whatsapp === 'string' ? metadata.whatsapp.slice(0, 20) : '';
-    return { linked: false, profile: { fullName: name || 'Cliente OHANA', email: user.email, phone }, orders: [], addresses: [], verification: { email: true, phone: false } };
+    return { linked: false, enrollment, profile: { fullName: name || 'Cliente OHANA', email: user.email, phone }, orders: [], addresses: [], verification: { email: true, phone: false } };
   },
 };
 const url = new URL(location.href);
