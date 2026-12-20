@@ -55,10 +55,13 @@ const commercialStore = template
   .replace('<div data-menu-guest>', '<div data-menu-guest><button type="button" id="account-open-home">Mi cuenta</button>')
   .replace('<p class="account-note">Código ficticio <strong>123456</strong>. No se enviará ningún mensaje.</p>', '<label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>')
   .replace('inputmode="numeric" maxlength="6" required', 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required')
-  .replace('Contraseña de prueba','Contraseña')
+  .replaceAll('Contraseña de prueba','Contraseña')
+  .replaceAll('<p class="account-note">Demostración. Usa datos ficticios.</p>', '')
+  .replace('Direcciones de demostración para esta sesión.','Direcciones de entrega.')
+  .replace('Historial de demostración.','Historial de pedidos.')
   .replace('Iniciar sesión de prueba','Iniciar sesión')
   .replace('Simular recuperación','Enviar código')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=account-2"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=account-3"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 for (const [path, [title, description]] of Object.entries(metadata)) {
