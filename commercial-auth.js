@@ -17,6 +17,7 @@ export function createCommercialAuth(sdk, redirect) {
       email, password, options: { emailRedirectTo: redirect, data: { full_name: fullName, whatsapp: phone } },
     })),
     recover: email => check(db.auth.resetPasswordForEmail(email, { redirectTo: redirect + '?flow=recovery' })),
+    verifyRecovery: (email, token) => check(db.auth.verifyOtp({ email, token, type: 'recovery' })),
     exchange: code => check(db.auth.exchangeCodeForSession(code)),
     logout: () => check(db.auth.signOut({ scope: 'local' })),
     password: password => check(db.auth.updateUser({ password })),

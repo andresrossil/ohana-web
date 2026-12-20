@@ -1722,13 +1722,9 @@ if (commercial) {
   });
   commercial.observe((event, session) => {
     if (event === 'SIGNED_OUT') { ++commercialRevision; setDemoSession(null, 'Sesión cerrada.'); }
-    if ((event === 'INITIAL_SESSION' || event === 'PASSWORD_RECOVERY') && session) {
+    if (event === 'INITIAL_SESSION' && session) {
       setTimeout(() => void commercialAction(async () => {
         await refreshCommercial();
-        if (event === 'PASSWORD_RECOVERY') {
-          goTo('/mi-cuenta/seguridad');
-          document.querySelector('#account-password-options').open = true;
-        }
       }), 0);
     }
   });
