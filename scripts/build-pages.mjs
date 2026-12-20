@@ -62,7 +62,7 @@ await mkdir(testStore, { recursive: true });
 const developmentStore = template
   .replace('<head>', '<head>\n  <meta name="referrer" content="no-referrer">\n  <meta name="robots" content="noindex, nofollow">')
   .replace('</head>', '  <meta name="ohana-embedded-preview" content="true">\n</head>')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js"></script>')
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js?v=accounts-1"></script>')
   .replace('Versión de demostración</span>', 'Tienda de prueba · ohana-dev</span>');
 await writeFile(join(testStore, 'index.html'), developmentStore);
 await copyFile(new URL('tienda-dev.js', project), join(output, 'tienda-dev.js'));
