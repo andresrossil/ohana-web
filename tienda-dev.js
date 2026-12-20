@@ -1,4 +1,6 @@
-const expected = 'https://andresrossil.github.io/ohana-web/tienda-dev/';
+const expected = location.hostname === 'ohananatural.com' || location.hostname === 'www.ohananatural.com'
+  ? 'https://ohananatural.com/tienda-dev/'
+  : 'https://andresrossil.github.io/ohana-web/tienda-dev/';
 const url = new URL(location.href);
 const fragment = new URLSearchParams(url.hash.slice(1));
 const code = url.searchParams.get('code');

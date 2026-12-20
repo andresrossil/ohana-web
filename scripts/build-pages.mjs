@@ -4,6 +4,12 @@ import { tmpdir } from 'node:os';
 
 const project = new URL('../', import.meta.url);
 const base = '/ohana-web/';
+const siteBase = `<base href="${base}"><meta name="ohana-site-base" content="${base}"><script>
+  if (['ohananatural.com', 'www.ohananatural.com'].includes(location.hostname)) {
+    document.querySelector('base').setAttribute('href', '/');
+    document.querySelector('meta[name=ohana-site-base]').content = '/';
+  }
+</script>`;
 const original = await readFile(new URL('index.html', project), 'utf8');
 const metadata = JSON.parse(original.match(/<script type="application\/json" id="route-metadata">([\s\S]*?)<\/script>/)[1]);
 const assets = new Set([...original.matchAll(/\bsrc="([^"]+)"/g)].map(match => decodeURIComponent(match[1].split('?')[0])));
@@ -37,8 +43,8 @@ function stripPngMetadata(png) {
 }
 
 const template = original
-  .replace('<base href="/">', '<base href="' + base + '">\n  <meta name="ohana-site-base" content="' + base + '">')
-  .replace(/(data-route="[^"]+" href=")\//g, '$1' + base)
+   .replace('<base href="/">', siteBase)
+  .replace(/(data-route="[^"]+" href=")\//g, '$1')
   .replace('Todos los derechos reservados.</p>', 'Todos los derechos reservados. · <span class="pages-demo-label">Versión de demostración</span></p>');
 
 function escapeHtml(value) {
@@ -62,7 +68,7 @@ await mkdir(testStore, { recursive: true });
 const developmentStore = template
   .replace('<head>', '<head>\n  <meta name="referrer" content="no-referrer">\n  <meta name="robots" content="noindex, nofollow">')
   .replace('</head>', '  <meta name="ohana-embedded-preview" content="true">\n</head>')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js?v=accounts-2"></script>')
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js?v=domain-1"></script>')
   .replace('Versión de demostración</span>', 'Tienda de prueba · ohana-dev</span>');
 await writeFile(join(testStore, 'index.html'), developmentStore);
 await copyFile(new URL('tienda-dev.js', project), join(output, 'tienda-dev.js'));
