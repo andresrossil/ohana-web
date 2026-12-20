@@ -4,6 +4,8 @@ const listing = document.querySelector('#contenido');
 const currency = new Intl.NumberFormat('es-GT', { style: 'currency', currency: 'GTQ' });
 const pending = 'Información pendiente de confirmar.';
 const products = new Map();
+const productRoutes = new Map();
+const productPath = product => '/producto/' + (product.webSlug || product.slug);
 const developmentCatalog = globalThis.ohanaDevelopmentCatalog;
 const commercial = globalThis.ohanaCommercialAuth;
 let recoveryCode = false;
@@ -75,7 +77,9 @@ function renderDevelopmentCards() {
     const card = textElement('article');
     card.dataset.product = item.id;
     card.dataset.category = category.slug;
-    const href = '/producto/' + item.id;
+    const webSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug || '') ? item.slug : '';
+    const href = productPath({ webSlug, slug: item.id });
+    if (webSlug) productRoutes.set(webSlug, item.id);
     const imageLink = developmentLink(href);
     imageLink.className = 'card-photo';
     imageLink.tabIndex = -1;
@@ -101,7 +105,7 @@ function renderDevelopmentCards() {
     catalog.append(card);
 
     products.set(item.id, {
-      ...item, card, slug: item.id, photo: photos[0], photos,
+      ...item, card, slug: item.id, webSlug, photo: photos[0], photos,
       publishedOn: item.published_on || '',
       webDisplayOrder: item.display_order ?? Infinity,
       variants: item.variants.map(variant => ({ ...variant, available: variant.availability === 'Disponible' })),
@@ -1624,7 +1628,7 @@ function currentPath() {
 }
 
 function routeHref(path) {
-  return embeddedPreview ? (developmentCatalog ? location.pathname : '') + '#' + path : siteBase + path;
+  return embeddedPreview ? (developmentCatalog ? location.pathname : '') + '#' + path : siteBase + path + (path.startsWith('/producto/') ? '/' : '');
 }
 
 function goTo(path, pointer = false) {
@@ -1646,7 +1650,8 @@ function navigate({ pointer = false, initial = false } = {}) {
   if (addressDialog.open) addressDialog.close();
   for (const page of routePages) page.hidden = true;
   const category = Object.keys(categoryRoutes).find(key => categoryRoutes[key] === path);
-  const product = path.startsWith('/producto/') ? products.get(path.slice('/producto/'.length)) : null;
+  const routeKey = path.startsWith('/producto/') ? path.slice('/producto/'.length) : '';
+  const product = routeKey ? products.get(productRoutes.get(routeKey) || routeKey) : null;
   const accountRoute = (!developmentCatalog || commercial) && /^\/mi-cuenta(?:\/(?:direcciones|datos-personales|seguridad)|\/pedidos(?:\/[\w-]+)?)?$/.test(path);
   let page = staticPages.get(path) || missingPage;
   if (path === '/pedido-demo' && !hasConfirmation) page = checkout;
@@ -1665,7 +1670,22 @@ function navigate({ pointer = false, initial = false } = {}) {
   if (category) {
     selectCategory(category);
   }
-  if (product) showProduct(product);
+  if (product) {
+    showProduct(product);
+    if (!embeddedPreview && developmentCatalog?.production && product.webSlug) {
+      const preferred = routeHref(productPath(product));
+      if (location.pathname !== preferred) history.replaceState(history.state, '', preferred + location.search + location.hash);
+      let canonical = document.querySelector('link[rel=canonical]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.rel = 'canonical';
+        document.head.append(canonical);
+      }
+      canonical.href = 'https://ohananatural.com' + productPath(product) + '/';
+    }
+  } else {
+    document.querySelector('link[rel=canonical]')?.remove();
+  }
   if (page === checkout) renderCheckout();
   if (accountRoute) renderAccountRoute(path);
   const heading = page.querySelector('h1');
@@ -1806,7 +1826,7 @@ function initQuickPurchase() {
       if (addDirect) action.dataset.quickAdd = product.slug;
     } else {
       action = document.createElement('a');
-      action.dataset.route = '/producto/' + product.slug;
+      action.dataset.route = productPath(product);
       action.href = routeHref(action.dataset.route);
       action.textContent = hasPrice ? 'Elegir presentación' : 'Consultar producto';
     }

@@ -1,7 +1,4 @@
-const origin = 'https://fkkmhdwgldddoylnxnnh.supabase.co';
-const company = 'a660e7dc-bdc5-4f7c-a9bb-02946ef3fe70';
-// A publishable key identifies the commercial storefront. Storage RLS authorizes each request.
-const apikey = 'sb_publishable_GCvZK0RfcbRs4UEKQQOM0w_cn_UCGkh';
+import { origin, company, apikey } from './catalog-commercial-config.mjs';
 function element(tag, value) {
   const node = document.createElement(tag);
   if (value !== undefined && value !== null) node.textContent = value;
@@ -62,4 +59,4 @@ globalThis.ohanaDevelopmentCatalog = { ...data, images, production: true };
 const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=1');
 globalThis.ohanaCommercialAuth = commercialAccount;
 globalThis.ohanaCommercialFlow = commercialFlow;
-await import('./product-account.js?v=1');
+await import('./product-account.js?v=slugs-1');

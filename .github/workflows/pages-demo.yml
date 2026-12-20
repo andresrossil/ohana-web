@@ -3,6 +3,8 @@ name: Desplegar demostración en GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '23 */2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -14,7 +16,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.repository.has_pages)
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.repository.has_pages)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/configure-pages@v5
-      - name: Empaquetar solo la tienda de demostración
+      - name: Generar tienda y páginas de productos
         id: build
         run: echo "path=$(node scripts/build-pages.mjs)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4

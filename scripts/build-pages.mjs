@@ -1,6 +1,7 @@
 import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { origin, company, apikey } from '../catalog-commercial-config.mjs';
 
 const project = new URL('../', import.meta.url);
 const base = '/ohana-web/';
@@ -61,7 +62,7 @@ const commercialStore = template
   .replace('Historial de demostración.','Historial de pedidos.')
   .replace('Iniciar sesión de prueba','Iniciar sesión')
   .replace('Simular recuperación','Enviar código')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=account-3"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=slugs-1"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 for (const [path, [title, description]] of Object.entries(metadata)) {
@@ -73,6 +74,36 @@ for (const [path, [title, description]] of Object.entries(metadata)) {
     .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(description) + '">');
   await writeFile(join(folder, 'index.html'), html);
 }
+await copyFile(new URL('catalog-commercial-config.mjs', project), join(output, 'catalog-commercial-config.mjs'));
+const catalogResponse = await fetch(origin + '/rest/v1/rpc/web_catalog_v1', {
+  method: 'POST', headers: { apikey, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ p_company: company }), signal: AbortSignal.timeout(15000), redirect: 'error',
+});
+if (!catalogResponse.ok) throw new Error('No fue posible generar las páginas del catálogo.');
+const { products } = await catalogResponse.json();
+if (!Array.isArray(products)) throw new Error('El catálogo no devolvió una lista de productos.');
+const sitemap = [];
+for (const product of products) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(product.slug || '') || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(product.id || '')) {
+    throw new Error('Ruta comercial inválida en el catálogo.');
+  }
+  const address = 'https://ohananatural.com/producto/' + product.slug + '/';
+  const summary = product.summary || product.description || product.name;
+  const html = commercialStore
+    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(product.name + ' · OHANA') + '</title>')
+    .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(summary.slice(0, 180)) + '">')
+    .replace('<meta name="robots" content="noindex">', '<link rel="canonical" href="' + address + '">');
+  const folder = join(output, 'producto', product.slug);
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, 'index.html'), html);
+  const legacy = join(output, 'producto', product.id);
+  await mkdir(legacy, { recursive: true });
+  await writeFile(join(legacy, 'index.html'), html.replace('</head>', '<meta name="robots" content="noindex"></head>'));
+  sitemap.push('<url><loc>' + address + '</loc></url>');
+}
+await writeFile(join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
+await writeFile(join(output, 'robots.txt'), 'User-agent: *\nSitemap: https://ohananatural.com/sitemap.xml\n');
+
 const testStore = join(output, 'tienda-dev');
 await mkdir(testStore, { recursive: true });
 const developmentStore = template
