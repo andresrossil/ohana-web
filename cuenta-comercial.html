@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Mi cuenta · OHANA</title><link rel="stylesheet" href="/style.css"></head>
+<body><main style="max-width:34rem;margin:3rem auto;padding:1.5rem"><a href="/"><img src="/assets/ohana-logo-transparent.png" alt="OHANA" width="122"></a><h1>Mi cuenta</h1>
+<nav aria-label="Opciones de cuenta" id="options"><button type="button" data-show="login">Iniciar sesión</button> <button type="button" data-show="register">Crear cuenta</button> <button type="button" data-show="recover">Recuperar contraseña</button> <button type="button" data-show="confirm">Confirmar correo</button></nav>
+<form id="account-form" style="display:grid;gap:.85rem;margin-top:1rem" hidden>
+<label data-field="email">Correo electrónico <input name="email" type="email" autocomplete="email"></label>
+<label data-field="token">Código del correo <input name="token" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}"></label>
+<label data-field="password">Contraseña <input type="password" name="password" minlength="8"></label>
+<button type="submit" id="action">Continuar</button></form>
+<section id="session" hidden><p id="email-display"></p><button type="button" id="logout">Cerrar sesión</button></section>
+<p role="status" id="account-message"></p><p><a href="/productos/">Volver al catálogo</a></p></main><script type="module" src="/cuenta-comercial.js?v=1"></script></body></html>

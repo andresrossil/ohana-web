@@ -77,6 +77,8 @@ const developmentCatalog = join(output, 'catalogo-dev');
 await mkdir(developmentCatalog, { recursive: true });
 await copyFile(new URL('catalog-dev.html', project), join(developmentCatalog, 'index.html'));
 await copyFile(new URL('catalog-dev.js', project), join(output, 'catalog-dev.js'));
+await copyFile(new URL('cuenta-comercial.html', project), join(output, 'mi-cuenta', 'index.html'));
+await copyFile(new URL('cuenta-comercial.js', project), join(output, 'cuenta-comercial.js'));
 await writeFile(join(output, '404.html'), commercialStore);
 await writeFile(join(output, '.nojekyll'), '');
 console.log(output);
