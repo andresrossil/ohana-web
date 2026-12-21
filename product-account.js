@@ -1235,9 +1235,11 @@ function renderOrderRows(list, orders) {
     const deliveryLabel = order.state === 'delivered' ? 'Entrega realizada' : 'Entrega programada';
     row.querySelector('[data-history-delivery-list]').textContent = deliveryLabel + ' · ' + historyDeliveryDate(order.delivery);
     setOrderState(row.querySelector('.order-state'), order.state);
-    const total = order.total ?? [...order.lines].reduce((amount, [key, quantity]) =>
+    const total = order.items ? order.total : [...order.lines].reduce((amount, [key, quantity]) =>
       amount + cartProduct(key).variant.price * quantity, order.shipping);
-    row.querySelector('[data-history-total]').textContent = currency.format(total);
+    row.querySelector('[data-history-total]').textContent = order.shipping_pending
+      ? currency.format(order.subtotal) + ' · Envío por confirmar'
+      : currency.format(total);
     const button = row.querySelector('button');
     button.setAttribute('aria-label', 'Ver detalle de ' + order.number);
     button.addEventListener('click', () => goTo('/mi-cuenta/pedidos/' + order.number));
