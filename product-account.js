@@ -742,7 +742,19 @@ if (commercial) {
   syncCommercialConfirm();
   void commercial.checkoutEnabled().then(enabled => {
     orderConfirmationEnabled = enabled === true;
-    if (orderConfirmationEnabled) checkoutNotice.textContent = '';
+    if (orderConfirmationEnabled) {
+      checkoutNotice.textContent = '';
+      const guestNote = document.querySelector('#checkout-guest-note');
+      if (guestNote?.previousSibling?.nodeType === Node.TEXT_NODE) {
+        guestNote.previousSibling.textContent = '';
+        guestNote.textContent = 'Puedes comprar como invitado';
+      }
+      const demoLabel = document.querySelector('.pages-demo-label');
+      if (demoLabel?.previousSibling?.nodeType === Node.TEXT_NODE) {
+        demoLabel.previousSibling.textContent = demoLabel.previousSibling.textContent.replace(/\s*·\s*$/, '');
+      }
+      if (demoLabel) demoLabel.hidden = true;
+    }
     syncCommercialConfirm();
   }).catch(() => {});
   orderForm.elements.department.addEventListener('change', () => refreshCheckoutQuote());
