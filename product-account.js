@@ -135,6 +135,18 @@ const tallow = {
   ],
 };
 
+function compareUnitPrices(a, b) {
+  const first = Number.isFinite(a) ? a : Infinity;
+  const second = Number.isFinite(b) ? b : Infinity;
+  return first === second ? 0 : first < second ? -1 : 1;
+}
+
+function comparePresentations(a, b) {
+  return compareUnitPrices(a.price, b.price)
+    || compareUnitPrices(a.weight_min ?? a.weight_max, b.weight_min ?? b.weight_max)
+    || compareUnitPrices(a.weight_max ?? a.weight_min, b.weight_max ?? b.weight_min);
+}
+
 function catalogPrice(variants) {
   const prices = [...new Set(variants.map(variant => variant.price).filter(Number.isFinite))];
   if (!prices.length) return 'Precio por confirmar';
@@ -228,13 +240,17 @@ function showProduct(product) {
 
   const form = detail.querySelector('form');
   const options = form.querySelector('.variant-options');
-  for (const [index, variant] of product.variants.entries()) {
+  const presentations = [...product.variants.entries()]
+    .sort(([, a], [, b]) => comparePresentations(a, b));
+  const [selectedIndex] = presentations.find(([, variant]) =>
+    Number.isFinite(variant.price) && variant.available !== false) || presentations[0];
+  for (const [index, variant] of presentations) {
     const label = document.createElement('label');
     const radio = document.createElement('input');
     radio.type = 'radio';
     radio.name = 'variant';
     radio.value = index;
-    radio.checked = index === 0;
+    radio.checked = index === selectedIndex;
     const name = document.createElement('span');
     name.textContent = variant.name;
     label.append(radio, name);
@@ -316,6 +332,11 @@ try {
   // The cart remains available for this page when local storage is unavailable.
 }
 
+function sortedCartLines(lines) {
+  return [...lines].map(([key, quantity]) => ({ key, quantity, ...cartProduct(key) }))
+    .sort((a, b) => compareUnitPrices(a.variant.price, b.variant.price));
+}
+
 function addCartQuantity(product, variantIndex, quantity) {
   const variant = product.variants[variantIndex];
   if (!Number.isFinite(variant?.price) || variant.available === false) return false;
@@ -385,8 +406,7 @@ function renderCart() {
   let units = 0;
   let subtotal = 0;
   const rows = document.createDocumentFragment();
-  for (const [key, quantity] of demoCart) {
-    const { product, variant } = cartProduct(key);
+  for (const { key, quantity, product, variant } of sortedCartLines(demoCart)) {
     const line = document.querySelector('#cart-line-template').content.firstElementChild.cloneNode(true);
     line.dataset.cartKey = key;
     if (product.photo) {
@@ -512,10 +532,8 @@ function orderSummary(target, lines = demoCart, shipping = shippingRate, order =
       variant: { name: variant?.name || '', price: line.unit_price },
       quantity: line.quantity, amount: line.amount,
     };
-  }) : [...lines].map(([key, quantity]) => {
-    const { product, variant } = cartProduct(key);
-    return { product, variant, quantity, amount: quantity * variant.price };
-  });
+  }) : sortedCartLines(lines).map(({ product, variant, quantity }) =>
+    ({ product, variant, quantity, amount: quantity * variant.price }));
   if (!entries.length && !order) {
     target.textContent = 'Tu carrito está vacío.';
     return;
@@ -593,7 +611,7 @@ async function refreshCheckoutQuote() {
     syncCommercialConfirm();
     orderSummary(summary, demoCart, quote.shipping, {
       ...quote,
-      items: quote.lines.map(line => ({
+      items: [...quote.lines].sort((a, b) => compareUnitPrices(a.unit_price, b.unit_price)).map(line => ({
         ...line, variant_id: line.variant, name: historyVariants.get(line.variant)?.product.name || 'Producto',
       })),
     });
