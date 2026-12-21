@@ -11,7 +11,10 @@ const commercial = globalThis.ohanaCommercialAuth;
 let recoveryCode = false;
 function openCommercialCode(mode, email = '', message = '') {
   recoveryCode = mode === 'recovery';
-  showAuthView('verify', message);
+  showAuthView('verify', message || (recoveryCode
+    ? 'Introduce el código del correo de recuperación más reciente.'
+    : 'Introduce el código del correo de confirmación de registro.'));
+  authTitle.textContent = recoveryCode ? 'Verificar código de recuperación' : 'Confirmar correo de registro';
   authDialog.querySelector('[data-auth-view=verify]').elements.email.value = email;
   if (!authDialog.open) authDialog.showModal();
   authTitle.focus();
@@ -1231,7 +1234,25 @@ for (const form of authViews) {
           goTo(recoveryCode ? '/mi-cuenta/seguridad' : '/mi-cuenta');
           if (recoveryCode) document.querySelector('#account-password-options').open = true;
         }
-      } catch { authStatus.textContent = 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.'; }
+      } catch (error) {
+        if (form.dataset.authView === 'verify' && error?.code === 'otp_expired') {
+          authStatus.textContent = 'El código no es válido o ya venció. Usa el código del correo más reciente.';
+          if (recoveryCode) {
+            const email = fields.email.value.trim();
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'text-link';
+            retry.textContent = 'Solicitar un código nuevo';
+            retry.addEventListener('click', () => {
+              showAuthView('recover');
+              authDialog.querySelector('[data-auth-view=recover]').elements.email.value = email;
+            });
+            authStatus.append(' ', retry);
+          }
+        } else {
+          authStatus.textContent = 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.';
+        }
+      }
       finally { action.disabled = false; }
       return;
     }
