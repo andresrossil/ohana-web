@@ -676,7 +676,16 @@ async function confirmCommercialOrder(fields) {
     checkoutNotice.textContent = 'No se pudo confirmar el pedido. Conservamos el carrito y tus datos para que puedas reintentar.';
     if (error?.code === '42501' && /identidad|vinculación/i.test(error.message || '')) {
       checkoutNotice.textContent = 'Necesitamos verificar tus datos de contacto para continuar. Inicia sesión o comunícate con OHANA si necesitas ayuda. ';
-      if (!owner) {
+      if (!owner && error.details === 'OHANA_LEGACY_PHONE') {
+        checkoutNotice.textContent = 'Tu número de teléfono ya está registrado en OHANA. Escríbenos por WhatsApp para activar tu cuenta y continuar con tu compra. ';
+        const activation = document.createElement('a');
+        activation.href = 'https://wa.me/50254532326';
+        activation.target = '_blank';
+        activation.rel = 'noopener noreferrer';
+        activation.className = 'text-link';
+        activation.textContent = 'Activar mi cuenta por WhatsApp';
+        checkoutNotice.append(activation);
+      } else if (!owner) {
         checkoutNotice.textContent = 'Ya existe un registro asociado a tus datos de contacto. Si tenemos un correo verificado, te enviaremos instrucciones de acceso. ';
         void commercial.recoverCheckoutContact(data.email, data.phone).catch(() => {});
         const help = document.createElement('a');

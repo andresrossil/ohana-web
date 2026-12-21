@@ -62,7 +62,7 @@ const commercialStore = template
   .replace('Historial de demostración.','Historial de pedidos.')
   .replace('Iniciar sesión de prueba','Iniciar sesión')
   .replace('Simular recuperación','Enviar código')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=recover-checkout-1"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=legacy-phone-1"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 for (const [path, [title, description]] of Object.entries(metadata)) {
