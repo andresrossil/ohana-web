@@ -55,7 +55,7 @@ function escapeHtml(value) {
 const commercialStore = template
   .replace('<div data-menu-guest>', '<div data-menu-guest><button type="button" id="account-open-home">Mi cuenta</button>')
   .replace('<p class="account-note">Código ficticio <strong>123456</strong>. No se enviará ningún mensaje.</p>', '<label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>')
-  .replace('inputmode="numeric" maxlength="6" required', 'inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required')
+  .replace('name="code" type="text" inputmode="numeric" maxlength="6" required', 'name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required')
   .replaceAll('Contraseña de prueba','Contraseña')
   .replaceAll('<p class="account-note">Demostración. Usa datos ficticios.</p>', '')
   .replace('Direcciones de demostración para esta sesión.','Direcciones de entrega.')
