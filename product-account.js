@@ -1149,6 +1149,17 @@ function showAuthView(view, message = '') {
   authDialog.querySelector('#auth-back').hidden = isLogin;
   authTitle.textContent = ({ email: 'Iniciar sesión', whatsapp: 'Iniciar sesión', register: 'Crear cuenta', recover: 'Recuperar contraseña', verify: 'Verificar identidad' })[view];
   authStatus.textContent = message;
+  if (commercial && view === 'recover' && !message) {
+    const useCode = document.createElement('button');
+    useCode.type = 'button';
+    useCode.className = 'text-link';
+    useCode.textContent = 'Ya tengo un código';
+    useCode.addEventListener('click', () => {
+      const email = authDialog.querySelector('[data-auth-view=recover]').elements.email.value.trim();
+      openCommercialCode('recovery', email);
+    });
+    authStatus.append(useCode);
+  }
   if (authDialog.open) authTitle.focus();
 }
 
@@ -1235,7 +1246,16 @@ for (const form of authViews) {
           if (recoveryCode) document.querySelector('#account-password-options').open = true;
         }
       } catch (error) {
-        if (form.dataset.authView === 'verify' && error?.code === 'otp_expired') {
+        if (form.dataset.authView === 'recover' && (error?.status === 429 || ['over_email_send_rate_limit', 'over_request_rate_limit'].includes(error?.code))) {
+          const email = fields.email.value.trim();
+          authStatus.textContent = 'Se alcanzó el límite de solicitudes. Si ya recibiste un código reciente, puedes ingresarlo aquí. ';
+          const useCode = document.createElement('button');
+          useCode.type = 'button';
+          useCode.className = 'text-link';
+          useCode.textContent = 'Ya tengo un código';
+          useCode.addEventListener('click', () => openCommercialCode('recovery', email));
+          authStatus.append(useCode);
+        } else if (form.dataset.authView === 'verify' && error?.code === 'otp_expired') {
           authStatus.textContent = 'El código no es válido o ya venció. Usa el código del correo más reciente.';
           if (recoveryCode) {
             const email = fields.email.value.trim();
