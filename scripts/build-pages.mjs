@@ -62,6 +62,8 @@ const commercialStore = template
   .replace('Historial de demostración.','Historial de pedidos.')
   .replace('Iniciar sesión de prueba','Iniciar sesión')
   .replace('Simular recuperación','Enviar código')
+  .replace('Simular cambio','Guardar nueva contraseña')
+  .replace('El cambio de prueba no altera las credenciales de acceso.','Usa tu nueva contraseña la próxima vez que inicies sesión.')
   .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=otp-limits-1"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
