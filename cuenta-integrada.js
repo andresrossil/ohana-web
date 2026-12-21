@@ -35,6 +35,15 @@ export const commercialAccount = {
   },
   orders: async () => (await rpc('web_my_orders_v1')).map(order => ({ ...order, purchased: new Date(order.purchased) })),
   checkoutEnabled: () => rpc('web_checkout_enabled'),
+  async recoverCheckoutContact(email, phone) {
+    const publicGatewayKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZra21oZHdnbGRkZG95bG54bm5oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMzMDUxOTMsImV4cCI6MjEwODg4MTE5M30.0B7-XHE9dTksh177tWU4ZOD8tzgHOktTcAj7jpqCVZA";
+    const response = await fetch('https://fkkmhdwgldddoylnxnnh.supabase.co/functions/v1/web-checkout-recover', {
+      method: 'POST',
+      headers: { apikey: publicGatewayKey, Authorization: 'Bearer ' + publicGatewayKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, phone }),
+    });
+    if (!response.ok) throw Error('checkout_recovery_unavailable');
+  },
   confirmOrder: (key, data) => rpc('web_confirm_order_v1', { p_key: key, p_data: data }),
   quote: (items, department) => rpc('web_cart_quote_v1', { p_items: items, p_department: department }),
   saveAddress: address => rpc('web_save_my_address', {

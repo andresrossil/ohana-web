@@ -677,6 +677,13 @@ async function confirmCommercialOrder(fields) {
     if (error?.code === '42501' && /identidad|vinculación/i.test(error.message || '')) {
       checkoutNotice.textContent = 'Necesitamos verificar tus datos de contacto para continuar. Inicia sesión o comunícate con OHANA si necesitas ayuda. ';
       if (!owner) {
+        checkoutNotice.textContent = 'Ya existe un registro asociado a tus datos de contacto. Si tenemos un correo verificado, te enviaremos instrucciones de acceso. ';
+        void commercial.recoverCheckoutContact(data.email, data.phone).catch(() => {});
+        const help = document.createElement('a');
+        help.href = 'https://wa.me/50254532326';
+        help.target = '_blank';
+        help.rel = 'noopener noreferrer';
+        help.textContent = 'Pedir ayuda por WhatsApp';
         const login = document.createElement('button');
         login.type = 'button';
         login.className = 'text-link';
@@ -685,7 +692,7 @@ async function confirmCommercialOrder(fields) {
           resumeGuestCheckout = true;
           checkoutAccount.click();
         });
-        checkoutNotice.append(login);
+        checkoutNotice.append(login, ' · ', help);
       }
     } else if (/cotización cambió/.test(error?.message || '')) {
       checkoutNotice.textContent = 'La cotización cambió. Revisa los importes actualizados antes de confirmar.';
