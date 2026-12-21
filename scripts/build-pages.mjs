@@ -64,7 +64,7 @@ const commercialStore = template
   .replace('Simular recuperación','Enviar código')
   .replace('Simular cambio','Guardar nueva contraseña')
   .replace('El cambio de prueba no altera las credenciales de acceso.','Usa tu nueva contraseña la próxima vez que inicies sesión.')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=launch-live-1"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=order-pdf-1"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 for (const [path, [title, description]] of Object.entries(metadata)) {

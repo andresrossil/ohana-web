@@ -56,7 +56,7 @@ const paths = new Set([
 ].filter(Boolean));
 const images = new Map(await Promise.all([...paths].map(async path => [path, await photo(path, '')])));
 globalThis.ohanaDevelopmentCatalog = { ...data, images, production: true };
-const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=recover-checkout-1');
+const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=order-pdf-1');
 globalThis.ohanaCommercialAuth = commercialAccount;
 globalThis.ohanaCommercialFlow = commercialFlow;
-await import('./product-account.js?v=launch-live-1');
+await import('./product-account.js?v=order-pdf-1');

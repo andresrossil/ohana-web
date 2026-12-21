@@ -8,6 +8,20 @@ async function check(request) {
   if (error) throw error;
   return data;
 }
+async function orderDocumentRequest(body) {
+  const { session } = await check(db.auth.getSession());
+  const response = await fetch('https://fkkmhdwgldddoylnxnnh.supabase.co/functions/v1/web-order-document', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(session?.access_token ? { Authorization: 'Bearer ' + session.access_token } : {}) },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw Object.assign(new Error(error.message || 'No se pudo completar la solicitud.'), { code: error.code, details: error.details, status: response.status });
+  }
+  return response;
+}
+
 const company = 'a660e7dc-bdc5-4f7c-a9bb-02946ef3fe70';
 function rpc(name, params = {}) {
   return check(db.rpc(name, { ...params, p_company: company }));
@@ -44,7 +58,28 @@ export const commercialAccount = {
     });
     if (!response.ok) throw Error('checkout_recovery_unavailable');
   },
-  confirmOrder: (key, data) => rpc('web_confirm_order_v1', { p_key: key, p_data: data }),
+  async confirmOrder(key, data) {
+    try {
+      return await (await orderDocumentRequest({ action: 'confirm', receipt: key, order: data })).json();
+    } catch (error) {
+      if (error instanceof TypeError || error.status >= 500) {
+        return rpc('web_confirm_order_v1', { p_key: key, p_data: data });
+      }
+      throw error;
+    }
+  },
+  async downloadOrder(number, receipt) {
+    const response = await orderDocumentRequest({ action: 'pdf', number, receipt });
+    if (response.headers.get('Content-Type')?.split(';')[0] !== 'application/pdf') throw Error('Documento inválido.');
+    const objectUrl = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = 'OHANA-' + number + '.pdf';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+  },
   quote: (items, department) => rpc('web_cart_quote_v1', { p_items: items, p_department: department }),
   saveAddress: address => rpc('web_save_my_address', {
     p_id: address.id || null, p_label: address.label, p_address: address.address,

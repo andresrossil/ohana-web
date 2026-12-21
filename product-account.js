@@ -643,7 +643,8 @@ async function confirmCommercialOrder(fields) {
   checkoutNotice.textContent = 'Confirmando el pedido…';
   const submitted = new Map(demoCart);
   try {
-    const result = await commercial.confirmOrder(commercialAttempt.key, data);
+    const receiptKey = commercialAttempt.key;
+    const result = await commercial.confirmOrder(receiptKey, data);
     if (!result?.number) throw Error('missing_confirmation');
     commercialAttempt = null;
     for (const [key, quantity] of submitted) {
@@ -667,7 +668,9 @@ async function confirmCommercialOrder(fields) {
         ...line, variant_id: line.variant, name: historyVariants.get(line.variant)?.product.name || 'Producto',
       })),
     });
-    document.querySelector('#confirmation-orders').hidden = !owner;
+    const ordersLink = document.querySelector('#confirmation-orders');
+    ordersLink.hidden = !owner;
+    addOrderDownload(ordersLink.parentElement, result.number, owner ? null : receiptKey);
     checkoutNotice.textContent = '';
     goTo('/pedido-demo');
     if (owner) void commercial.orders().then(orders => {
@@ -1066,6 +1069,7 @@ function setDemoSession(customer, message) {
   if (hasConfirmation && confirmationCustomer !== customer) {
     hasConfirmation = false;
     confirmationCustomer = null;
+    confirmation.querySelector('[data-pdf-download]')?.remove();
     for (const field of confirmation.querySelectorAll('[data-reference], [data-delivery-address], [data-delivery-date], [data-payment], [data-order-summary]')) field.replaceChildren();
     if (currentPath() === '/pedido-demo') goTo('/');
   }
@@ -1473,9 +1477,31 @@ for (const button of accountPanel.querySelectorAll('[data-order-filter]')) {
   });
 }
 
+function addOrderDownload(container, number, receipt = null) {
+  container.querySelector('[data-pdf-download]')?.remove();
+  const group = document.createElement('div');
+  group.dataset.pdfDownload = '';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'order-secondary';
+  button.textContent = 'Descargar pedido (PDF)';
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  group.append(button, status);
+  container.append(group);
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.textContent = '';
+    try { await commercial.downloadOrder(number, receipt); }
+    catch { status.textContent = 'No se pudo descargar el documento. Intenta nuevamente.'; }
+    finally { button.disabled = false; }
+  });
+}
+
 function showOrderDetail(order) {
   const section = accountPanel.querySelector('[data-account-view=order-detail]');
   section.querySelector('[data-history-number]').textContent = order.number;
+  if (commercial && order.items) addOrderDownload(section.querySelector('[data-history-summary]').parentElement, order.number);
   setOrderState(section.querySelector('[data-history-state]'), order.state);
   section.querySelector('[data-history-delivery-label]').textContent = order.state === 'delivered' ? 'Fecha de entrega realizada' : 'Fecha de entrega programada';
   section.querySelector('[data-history-tracking]').textContent = 'Seguimiento · ' + orderStates[order.state];
