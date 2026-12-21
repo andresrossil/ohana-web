@@ -571,6 +571,8 @@ const shippingPendingMessage = 'El costo de envío será confirmado por nuestro 
 let checkoutQuoteRevision = 0;
 async function refreshCheckoutQuote() {
   const revision = ++checkoutQuoteRevision;
+  checkoutQuote = null;
+  syncCommercialConfirm();
   const summary = checkout.querySelector('[data-order-summary]');
   const visibleTotal = checkout.querySelector('#checkout-visible-total');
   const department = orderForm.elements.department.value;
@@ -584,6 +586,8 @@ async function refreshCheckoutQuote() {
     const items = [...demoCart].map(([key, quantity]) => ({ variant: cartProduct(key).variant.id, quantity }));
     const quote = await commercial.quote(items, department);
     if (revision !== checkoutQuoteRevision || checkout.hidden) return;
+    checkoutQuote = { items, department, quote };
+    syncCommercialConfirm();
     orderSummary(summary, demoCart, quote.shipping, {
       ...quote,
       items: quote.lines.map(line => ({
@@ -603,11 +607,105 @@ async function refreshCheckoutQuote() {
   }
 }
 
+let checkoutQuote = null;
+let orderConfirmationEnabled = false;
+let confirmingOrder = false;
+let commercialAttempt = null;
+let resumeGuestCheckout = false;
+const checkoutNotice = document.createElement('p');
+checkoutNotice.setAttribute('role', 'status');
+
+function syncCommercialConfirm() {
+  confirmButton.disabled = !orderConfirmationEnabled || !checkoutQuote || confirmingOrder;
+}
+
+async function confirmCommercialOrder(fields) {
+  if (!orderConfirmationEnabled || !checkoutQuote || confirmingOrder) return;
+  const { quote, items, department } = checkoutQuote;
+  if (department !== fields.department.value) return;
+  const owner = signedInCustomer;
+  const delivery = readDelivery(fields);
+  const data = {
+    ...delivery, items, expected_quote: quote, name: fields.fullName.value.trim(),
+    phone: localPhone(fields.phone), email: fields.email.value.trim(),
+    payment: fields.payment.value === 'Efectivo' ? 'cash' : 'transfer',
+    delivery_date: fields.deliveryDate.value,
+  };
+  const payload = JSON.stringify(data);
+  if (commercialAttempt?.payload !== payload || commercialAttempt.owner !== owner) {
+    commercialAttempt = { owner, payload, key: crypto.randomUUID() };
+  }
+  confirmingOrder = true;
+  syncCommercialConfirm();
+  checkoutNotice.textContent = 'Confirmando el pedido…';
+  const submitted = new Map(demoCart);
+  try {
+    const result = await commercial.confirmOrder(commercialAttempt.key, data);
+    if (!result?.number) throw Error('missing_confirmation');
+    commercialAttempt = null;
+    for (const [key, quantity] of submitted) {
+      const remaining = (demoCart.get(key) || 0) - quantity;
+      if (remaining > 0) demoCart.set(key, remaining);
+      else demoCart.delete(key);
+    }
+    updateCart();
+    if (signedInCustomer !== owner) return;
+    hasConfirmation = true;
+    confirmationCustomer = owner;
+    confirmation.querySelector('h1').textContent = 'Gracias por tu pedido';
+    confirmation.querySelector('.order-note').textContent = result.shipping_pending ? shippingPendingMessage : 'Pedido confirmado.';
+    confirmation.querySelector('.order-reference').firstChild.textContent = 'Pedido ';
+    confirmation.querySelector('[data-reference]').textContent = result.number;
+    confirmation.querySelector('[data-delivery-address]').textContent = formatAddress(delivery);
+    confirmation.querySelector('[data-delivery-date]').textContent = historyDeliveryDate(result.delivery_date);
+    confirmation.querySelector('[data-payment]').textContent = data.payment === 'cash' ? 'Efectivo' : 'Transferencia bancaria';
+    orderSummary(confirmation.querySelector('[data-order-summary]'), submitted, result.shipping, {
+      ...result, items: quote.lines.map(line => ({
+        ...line, variant_id: line.variant, name: historyVariants.get(line.variant)?.product.name || 'Producto',
+      })),
+    });
+    document.querySelector('#confirmation-orders').hidden = !owner;
+    checkoutNotice.textContent = '';
+    goTo('/pedido-demo');
+    if (owner) void commercial.orders().then(orders => {
+      if (signedInCustomer !== owner) return;
+      owner.orders = accountOrders = orders;
+      if (!accountPanel.hidden) renderAccountRoute(currentPath());
+    }).catch(() => {});
+  } catch (error) {
+    checkoutNotice.textContent = 'No se pudo confirmar el pedido. Conservamos el carrito y tus datos para que puedas reintentar.';
+    if (error?.code === '42501' && /identidad|vinculación/i.test(error.message || '')) {
+      checkoutNotice.textContent = 'Necesitamos verificar tus datos de contacto para continuar. Inicia sesión o comunícate con OHANA si necesitas ayuda. ';
+      if (!owner) {
+        const login = document.createElement('button');
+        login.type = 'button';
+        login.className = 'text-link';
+        login.textContent = 'Iniciar sesión';
+        login.addEventListener('click', () => {
+          resumeGuestCheckout = true;
+          checkoutAccount.click();
+        });
+        checkoutNotice.append(login);
+      }
+    } else if (/cotización cambió/.test(error?.message || '')) {
+      checkoutNotice.textContent = 'La cotización cambió. Revisa los importes actualizados antes de confirmar.';
+      await refreshCheckoutQuote();
+    }
+  } finally {
+    confirmingOrder = false;
+    syncCommercialConfirm();
+  }
+}
+
 if (commercial) {
-  const note = document.createElement('p');
-  note.textContent = 'La cotización está disponible. La confirmación de pedidos se habilitará al finalizar las pruebas.';
-  confirmButton.after(note);
-  confirmButton.disabled = true;
+  checkoutNotice.textContent = 'La confirmación de pedidos se habilitará al finalizar las pruebas.';
+  confirmButton.after(checkoutNotice);
+  syncCommercialConfirm();
+  void commercial.checkoutEnabled().then(enabled => {
+    orderConfirmationEnabled = enabled === true;
+    if (orderConfirmationEnabled) checkoutNotice.textContent = '';
+    syncCommercialConfirm();
+  }).catch(() => {});
   orderForm.elements.department.addEventListener('change', () => refreshCheckoutQuote());
 }
 
@@ -627,7 +725,7 @@ orderForm.addEventListener('input', (event) => {
 });
 orderForm.addEventListener('submit', (event) => event.preventDefault());
 confirmButton.addEventListener('click', () => {
-  if (commercial || !demoCart.size) return;
+  if (!demoCart.size) return;
   const fields = orderForm.elements;
   for (const name of ['fullName', 'municipality', 'address']) {
     fields[name].setCustomValidity(fields[name].value.trim() ? '' : 'Completa este campo.');
@@ -635,6 +733,10 @@ confirmButton.addEventListener('click', () => {
   localPhone(fields.phone);
   fields.deliveryDate.min = deliveryDates().today;
   if (!orderForm.reportValidity()) return;
+  if (commercial) {
+    void confirmCommercialOrder(fields);
+    return;
+  }
 
   const address = formatAddress(readDelivery(fields));
   const requested = new Date(fields.deliveryDate.value + 'T12:00:00Z');
@@ -843,6 +945,10 @@ function switchCheckoutDraft(customer) {
       appliedDelivery,
     });
   }
+  if (resumeGuestCheckout && !signedInCustomer && customer) {
+    checkoutDrafts.set(customer, { fields: new FormData(orderForm), addressId: '', appliedDelivery: null });
+    resumeGuestCheckout = false;
+  }
   const next = checkoutDrafts.get(customer);
   for (const field of orderForm.querySelectorAll('[name]')) {
     const value = next?.fields.get(field.name) || '';
@@ -906,7 +1012,7 @@ function setDemoSession(customer, message) {
   savedAddresses = customer ? customer.addresses : [];
   if (addressDialog.open) addressDialog.close();
   resetAddressEditor();
-  if (confirmationCustomer && confirmationCustomer !== customer) {
+  if (hasConfirmation && confirmationCustomer !== customer) {
     hasConfirmation = false;
     confirmationCustomer = null;
     for (const field of confirmation.querySelectorAll('[data-reference], [data-delivery-address], [data-delivery-date], [data-payment], [data-order-summary]')) field.replaceChildren();
@@ -1047,6 +1153,7 @@ authDialog.addEventListener('close', () => {
   clearAuthForms();
   authStatus.textContent = '';
   pendingIdentity = null;
+  resumeGuestCheckout = false;
   if (authReturn?.getClientRects().length) authReturn.focus({ preventScroll: true });
 });
 for (const button of authDialog.querySelectorAll('[data-password-toggle]')) {
@@ -1756,7 +1863,7 @@ function navigate({ pointer = false, initial = false } = {}) {
   if (category) page = catalogPage;
   if (product) page = detail;
   if (accountRoute) page = accountPanel;
-  if ((developmentCatalog?.production || commercial) && (path === '/pedido-demo' || (path === '/checkout' && !commercial))) page = catalogPage;
+  if ((developmentCatalog?.production || commercial) && ((path === '/pedido-demo' && !hasConfirmation) || (path === '/checkout' && !commercial))) page = catalogPage;
   const policyTitle = policyTitles.get(path);
   if (policyTitle) {
     policyPage.querySelector('#terms-returns').hidden = path !== '/terminos-y-condiciones';

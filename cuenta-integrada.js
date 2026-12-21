@@ -33,6 +33,9 @@ export const commercialAccount = {
     if (await profile()) return rpc('web_update_my_profile', { p_name: full_name, p_whatsapp: whatsapp });
     return check(db.auth.updateUser({ data: { full_name, whatsapp } }));
   },
+  orders: async () => (await rpc('web_my_orders_v1')).map(order => ({ ...order, purchased: new Date(order.purchased) })),
+  checkoutEnabled: () => rpc('web_checkout_enabled'),
+  confirmOrder: (key, data) => rpc('web_confirm_order_v1', { p_key: key, p_data: data }),
   quote: (items, department) => rpc('web_cart_quote_v1', { p_items: items, p_department: department }),
   saveAddress: address => rpc('web_save_my_address', {
     p_id: address.id || null, p_label: address.label, p_address: address.address,
