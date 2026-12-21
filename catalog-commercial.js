@@ -59,4 +59,4 @@ globalThis.ohanaDevelopmentCatalog = { ...data, images, production: true };
 const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=recover-checkout-1');
 globalThis.ohanaCommercialAuth = commercialAccount;
 globalThis.ohanaCommercialFlow = commercialFlow;
-await import('./product-account.js?v=otp-limits-1');
+await import('./product-account.js?v=activation-message-1');

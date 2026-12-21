@@ -615,7 +615,7 @@ let orderConfirmationEnabled = false;
 let confirmingOrder = false;
 let commercialAttempt = null;
 let resumeGuestCheckout = false;
-const checkoutNotice = document.createElement('p');
+const checkoutNotice = document.createElement('div');
 checkoutNotice.setAttribute('role', 'status');
 
 function syncCommercialConfirm() {
@@ -680,14 +680,34 @@ async function confirmCommercialOrder(fields) {
     if (error?.code === '42501' && /identidad|vinculación/i.test(error.message || '')) {
       checkoutNotice.textContent = 'Necesitamos verificar tus datos de contacto para continuar. Inicia sesión o comunícate con OHANA si necesitas ayuda. ';
       if (!owner && error.details === 'OHANA_LEGACY_PHONE') {
-        checkoutNotice.textContent = 'Tu número de teléfono ya está registrado en OHANA. Escríbenos por WhatsApp para activar tu cuenta y continuar con tu compra. ';
+        const heading = document.createElement('strong');
+        heading.textContent = '¡Ya eres parte de OHANA!';
+        checkoutNotice.replaceChildren(heading);
+        for (const copy of [
+          'Como parte de la actualización de nuestro sistema y el lanzamiento de nuestra tienda en línea, hemos incorporado los datos de nuestros clientes existentes.',
+          'Tu número de teléfono ya se encuentra registrado. Solo necesitamos confirmar tus datos y vincular tu correo electrónico para activar tu cuenta web.',
+          'Este proceso se realiza una sola vez. Después podrás iniciar sesión y realizar tus compras normalmente.',
+        ]) {
+          const paragraph = document.createElement('p');
+          paragraph.textContent = copy;
+          checkoutNotice.append(paragraph);
+        }
+        const message = '¡Hola! Soy cliente de OHANA y quisiera confirmar mis datos para activar mi cuenta en la nueva tienda en línea.\n\nMi correo electrónico es: ' + data.email;
         const activation = document.createElement('a');
-        activation.href = 'https://wa.me/50254532326';
+        activation.href = 'https://wa.me/50254532326?text=' + encodeURIComponent(message);
         activation.target = '_blank';
         activation.rel = 'noopener noreferrer';
         activation.className = 'text-link';
         activation.textContent = 'Activar mi cuenta por WhatsApp';
-        checkoutNotice.append(activation);
+        const login = document.createElement('button');
+        login.type = 'button';
+        login.className = 'text-link';
+        login.textContent = 'Iniciar sesión después de activar mi cuenta';
+        login.addEventListener('click', () => {
+          resumeGuestCheckout = true;
+          checkoutAccount.click();
+        });
+        checkoutNotice.append(activation, ' · ', login);
       } else if (!owner) {
         checkoutNotice.textContent = 'Ya existe un registro asociado a tus datos de contacto. Si tenemos un correo verificado, te enviaremos instrucciones de acceso. ';
         void commercial.recoverCheckoutContact(data.email, data.phone).catch(() => {});
