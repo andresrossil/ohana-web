@@ -24,7 +24,7 @@ function attribution() {
   const aliases = { ig: 'instagram', fb: 'facebook', twitter: 'x' };
   const campaign = Object.hasOwn(aliases, source) ? aliases[source] : source;
   if ((Object.hasOwn(trafficSources, campaign) || campaign === 'newsletter') && campaignMedia.has(medium)) {
-    return { campaign_source: campaign, campaign_medium: medium };
+    return { campaign_source: campaign, campaign_medium: medium, page_referrer: trafficSources[campaign] || '' };
   }
   try {
     const from = new URL(document.referrer);
@@ -51,7 +51,7 @@ function loadTag() {
   frame.hidden = true;
   frame.title = 'Medición de la tienda';
   frame.referrerPolicy = 'no-referrer';
-  frame.src = '/analytics-tag.html?v=2';
+  frame.src = '/analytics-tag.html?v=3';
   frame.addEventListener('load', () => {
     if (permission !== 'yes' || !frame?.contentWindow?.ohanaAnalyticsEvent) return;
     ready = true;

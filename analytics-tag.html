@@ -20,9 +20,10 @@ if (location.origin === 'https://ohananatural.com' && window.parent !== window) 
       started = true;
       gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
       gtag('js', new Date());
+      if (campaign.campaign_source) gtag('set', campaign);
       gtag('config', id, {
         send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
-        page_location, page_referrer, page_title, ...campaign,
+        page_location, page_referrer, page_title,
       });
       const script = document.createElement('script');
       script.async = true;
