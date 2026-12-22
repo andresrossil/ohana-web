@@ -52,5 +52,5 @@ const paths = new Set([
 ].filter(Boolean));
 const images = new Map(await Promise.all([...paths].map(async path => [path, await photo(path, '')])));
 globalThis.ohanaDevelopmentCatalog = { ...data, images };
-await import('./product-dev.js?v=accounts-1');
+await import('./product-dev.js?v=fase-2');
 if (returnMessage || recovery) window.dispatchEvent(new CustomEvent('ohana-auth-return', { detail: { message: returnMessage, recovery } }));
