@@ -96,7 +96,39 @@ function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 }
 
+const storefrontStartup = `<style>
+  #storefront-startup[hidden] { display: none; }
+  html[data-storefront-startup] #contenido { display: none; }
+  html[data-storefront-startup] #storefront-startup { display: block; padding-block: 2rem; color: var(--muted); }
+</style><script>
+  const storefrontBase = document.querySelector('meta[name=ohana-site-base]').content.replace(/\\/$/, '');
+  const storefrontPath = location.pathname.slice(storefrontBase.length).replace(/\\/+$/, '');
+  if (storefrontPath) document.documentElement.setAttribute('data-storefront-startup', '');
+</script>`;
+const storefrontModule = `<script type="module">
+  try {
+    await import('./catalog-commercial.js?v=contacto-carga-1');
+    document.documentElement.removeAttribute('data-storefront-startup');
+  } catch {
+    const startup = document.querySelector('#storefront-startup');
+    startup.textContent = 'No se pudo cargar la página. Recarga para reintentar.';
+  }
+</script>`;
+
 const commercialStore = template
+  .replace('</head>', storefrontStartup + '\n</head>')
+  .replace('<main id="contenido">', '<p id="storefront-startup" class="shell" role="status" hidden>Cargando…</p>\n  <main id="contenido">')
+  .replace(/(<section class="shell category-section"[^>]*)(>)/, '$1 hidden$2')
+  .replace(/(<ul class="category-grid">)[\s\S]*?(<\/ul>)/, '$1$2')
+  .replace(/^[ \t]*<button type="button" data-category-filter="(?!todos")[^\n]+\n/gm, '')
+  .replace(/(<div class="products product-grid">)[\s\S]*?(\n      <\/div>)/, '$1$2')
+  .replace('type="button" class="order-primary" id="contact-send"', 'type="submit" class="order-primary" id="contact-send"')
+  .replace('<p class="contact-status"', '<div hidden><label>Sitio web<input name="website" tabindex="-1" autocomplete="off"></label></div><p class="contact-status"')
+  .replace('name="fullName" required', 'name="fullName" autocomplete="name" maxlength="120" required')
+  .replace('<label>Correo electrónico<input name="email" type="email" required', '<label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="254" required')
+  .replace('name="phone" type="tel" inputmode="tel"', 'name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="50"')
+  .replace('name="subject" required', 'name="subject" maxlength="150" required')
+  .replace('name="message" rows="4" required', 'name="message" rows="4" maxlength="3000" required')
   .replace('<div data-menu-guest>', '<div data-menu-guest><button type="button" id="account-open-home">Mi cuenta</button>')
   .replace('<p class="account-note">Código ficticio <strong>123456</strong>. No se enviará ningún mensaje.</p>', '<label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>')
   .replace('name="code" type="text" inputmode="numeric" maxlength="6" required', 'name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required')
@@ -108,7 +140,7 @@ const commercialStore = template
   .replace('Simular recuperación','Enviar código')
   .replace('Simular cambio','Guardar nueva contraseña')
   .replace('El cambio de prueba no altera las credenciales de acceso.','Usa tu nueva contraseña la próxima vez que inicies sesión.')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=merchant-1"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, storefrontModule);
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 const indexablePages = new Map(['/','/productos','/nuestra-esencia','/contacto']
