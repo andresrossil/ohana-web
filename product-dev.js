@@ -1200,7 +1200,8 @@ const staticPages = new Map([
 ]);
 const missingPage = document.querySelector('#missing-page');
 const policyPage = document.querySelector('#policy-page');
-const policyTitles = new Map([["/envios-y-entregas","Envíos y entregas"],["/cambios-y-devoluciones","Cambios y devoluciones"],["/politica-de-privacidad","Política de privacidad"],["/terminos-y-condiciones","Términos y condiciones"]]);
+const policyAliases = new Map([['/envios-y-entregas', '/envios-y-devoluciones'], ['/cambios-y-devoluciones', '/envios-y-devoluciones']]);
+const policyArticles = new Map([...policyPage.querySelectorAll('[data-policy]')].map(article => [article.dataset.policy, article]));
 const routePages = [...staticPages.values(), catalogPage, detail, accountPanel, policyPage, missingPage];
 const embeddedPreview = document.querySelector('meta[name=ohana-embedded-preview]') !== null;
 const metadata = JSON.parse(document.querySelector('#route-metadata').textContent);
@@ -1629,11 +1630,12 @@ function navigate({ pointer = false, initial = false } = {}) {
   if (product) page = detail;
   if (accountRoute) page = accountPanel;
   if ((developmentCatalog?.production || commercial) && ['/checkout', '/pedido-demo'].includes(path)) page = catalogPage;
-  const policyTitle = policyTitles.get(path);
-  if (policyTitle) {
-    policyPage.querySelector('#terms-returns').hidden = path !== '/terminos-y-condiciones';
+  const policyPath = policyAliases.get(path) || path;
+  const policyArticle = policyArticles.get(policyPath);
+  if (policyArticle) {
     page = policyPage;
-    page.querySelector('h1').textContent = policyTitle;
+    for (const article of policyArticles.values()) article.hidden = article !== policyArticle;
+    page.querySelector('h1').textContent = metadata[policyPath][0].replace(/ · OHANA$/, '');
   }
   page.hidden = false;
   updateDockVisibility();
