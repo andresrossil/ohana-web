@@ -1,3 +1,5 @@
+let analytics;
+let trackCurrentRoute = () => {};
 const catalog = document.querySelector('.products');
 const detail = document.querySelector('#product-detail');
 const listing = document.querySelector('#contenido');
@@ -336,6 +338,42 @@ function sortedCartLines(lines) {
     .sort((a, b) => compareUnitPrices(a.variant.price, b.variant.price));
 }
 
+function analyticsVariant(product) {
+  const priced = product.variants.filter(variant => Number.isFinite(variant.price)).sort(comparePresentations);
+  return priced.find(variant => variant.available !== false) || priced[0];
+}
+
+function analyticsItem(product, variant = analyticsVariant(product), quantity = 1, price = variant?.price) {
+  if (!variant || !Number.isFinite(price)) return null;
+  return {
+    item_id: product.id,
+    item_name: product.name,
+    item_category: categoriesById.get(product.card.dataset.category),
+    item_variant: variant.name,
+    price, quantity,
+  };
+}
+
+function analyticsCart() {
+  return sortedCartLines(demoCart).map(({ product, variant, quantity }) =>
+    analyticsItem(product, variant, quantity)).filter(Boolean);
+}
+
+function analyticsValue(items) {
+  return Math.round(items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100) / 100;
+}
+
+function commerceEvent(name, items, fields = {}) {
+  if (items.length) analytics?.send(name, { currency: 'GTQ', value: analyticsValue(items), items, ...fields });
+}
+
+function analyticsQuote(quote) {
+  return quote.lines.map(line => {
+    const variant = historyVariants.get(line.variant);
+    return variant && analyticsItem(variant.product, variant, line.quantity, line.unit_price);
+  }).filter(Boolean);
+}
+
 function addCartQuantity(product, variantIndex, quantity) {
   const variant = product.variants[variantIndex];
   if (!Number.isFinite(variant?.price) || variant.available === false) return false;
@@ -343,6 +381,7 @@ function addCartQuantity(product, variantIndex, quantity) {
   const next = (demoCart.get(key) || 0) + quantity;
   if (!Number.isSafeInteger(next) || next < 1) return false;
   demoCart.set(key, next);
+  if (analytics) commerceEvent('add_to_cart', [analyticsItem(product, variant, quantity)].filter(Boolean));
   updateCart();
   showCartAdded(product, variant, quantity);
   return true;
@@ -375,6 +414,12 @@ function showCartAdded(product, variant, quantity) {
 
 cartAdded.querySelector('.cart-added-close').addEventListener('click', dismissCartAdded);
 
+let dockWasVisible = false;
+function trackCartDock() {
+  const visible = !cartDock.hidden && !dockCollapsed;
+  if (analytics && visible && !dockWasVisible) commerceEvent('view_cart', analyticsCart());
+  dockWasVisible = visible;
+}
 function updateDockVisibility() {
   const visible = wideCart.matches && demoCart.size > 0 && !['/', '/nuestra-esencia', '/contacto', '/checkout', '/pedido-demo'].includes(currentPath());
   if (!demoCart.size) dockCollapsed = false;
@@ -384,6 +429,7 @@ function updateDockVisibility() {
   dockToggle.setAttribute('aria-expanded', String(!dockCollapsed));
   dockToggle.setAttribute('aria-label', dockCollapsed ? 'Expandir carrito' : 'Contraer carrito');
   if (visible) alignCartDock();
+  trackCartDock();
 }
 
 function alignCartDock() {
@@ -449,7 +495,10 @@ function updateCart() {
 }
 
 function openCart() {
-  if (!cartPanel.open) cartPanel.showModal();
+  if (!cartPanel.open) {
+    cartPanel.showModal();
+    if (analytics) commerceEvent('view_cart', analyticsCart());
+  }
 }
 
 cartToggle.addEventListener('click', openCart);
@@ -477,12 +526,19 @@ function changeCartLine(event) {
   if (!button || button.disabled) return;
   const { cartKey: key } = button.closest('[data-cart-key]').dataset;
   const action = button.dataset.cartAction;
+  const previousQuantity = demoCart.get(key);
   if (action === 'remove') {
     demoCart.delete(key);
   } else {
     const quantity = demoCart.get(key) + (action === 'increase' ? 1 : -1);
     if (!Number.isSafeInteger(quantity) || quantity < 1) return;
     demoCart.set(key, quantity);
+  }
+  if (analytics) {
+    const { product, variant } = cartProduct(key);
+    const quantity = action === 'remove' ? previousQuantity : 1;
+    commerceEvent(action === 'increase' ? 'add_to_cart' : 'remove_from_cart',
+      [analyticsItem(product, variant, quantity)].filter(Boolean));
   }
   updateCart();
   if (scroll !== null) dockItems.scrollTop = scroll;
@@ -631,9 +687,20 @@ let checkoutQuote = null;
 let orderConfirmationEnabled = false;
 let confirmingOrder = false;
 let commercialAttempt = null;
+let analyticsShipping = '';
+let analyticsPayment = '';
 let resumeGuestCheckout = false;
 const checkoutNotice = document.createElement('div');
 checkoutNotice.setAttribute('role', 'status');
+
+function trackPayment(quote, items, measuredItems, payment) {
+  if (!measuredItems.length) return;
+  const paymentType = payment === 'cash' ? 'cash' : 'bank_transfer';
+  const signature = JSON.stringify([quote.subtotal, items, quote.shipping_pending, quote.shipping, paymentType]);
+  if (analyticsPayment === signature) return;
+  commerceEvent('add_payment_info', measuredItems, { value: quote.subtotal, payment_type: paymentType });
+  analyticsPayment = signature;
+}
 
 function syncCommercialConfirm() {
   confirmButton.disabled = !orderConfirmationEnabled || !checkoutQuote || confirmingOrder;
@@ -661,8 +728,23 @@ async function confirmCommercialOrder(fields) {
   const submitted = new Map(demoCart);
   try {
     const receiptKey = commercialAttempt.key;
+    const measuredItems = analytics ? analyticsQuote(quote) : [];
+    if (measuredItems.length) {
+      const shippingTier = quote.shipping_pending ? 'pending' : 'standard';
+      const cartSignature = JSON.stringify([quote.subtotal, items]);
+      const shippingSignature = JSON.stringify([cartSignature, shippingTier, quote.shipping]);
+      if (analyticsShipping !== shippingSignature) {
+        commerceEvent('add_shipping_info', measuredItems, { value: quote.subtotal, shipping_tier: shippingTier });
+        analyticsShipping = shippingSignature;
+      }
+      trackPayment(quote, items, measuredItems, data.payment);
+    }
     const result = await commercial.confirmOrder(receiptKey, data);
     if (!result?.number) throw Error('missing_confirmation');
+    if (measuredItems.length) void analytics.purchase(receiptKey, {
+      currency: 'GTQ', items: measuredItems, value: result.subtotal,
+      ...(result.shipping_pending ? {} : { shipping: result.shipping }),
+    });
     commercialAttempt = null;
     for (const [key, quantity] of submitted) {
       const remaining = (demoCart.get(key) || 0) - quantity;
@@ -794,6 +876,11 @@ cartPanel.querySelector('.cart-checkout').addEventListener('click', () => {
 orderForm.addEventListener('input', (event) => {
   event.target.setCustomValidity('');
 });
+orderForm.addEventListener('change', event => {
+  if (!analytics || event.target.name !== 'payment' || !checkoutQuote) return;
+  const { quote, items } = checkoutQuote;
+  trackPayment(quote, items, analyticsQuote(quote), orderForm.elements.payment.value === 'Efectivo' ? 'cash' : 'transfer');
+});
 orderForm.addEventListener('submit', (event) => event.preventDefault());
 confirmButton.addEventListener('click', () => {
   if (!demoCart.size) return;
@@ -915,7 +1002,26 @@ searchToggle.addEventListener('click', () => {
   if (catalogPage.hidden) goTo(categoryRoutes[selectedCategory]);
   else searchInput.focus();
 });
-searchInput.addEventListener('input', filterCatalog);
+let analyticsSearchTimer;
+let lastAnalyticsSearch = '';
+searchInput.addEventListener('input', () => {
+  filterCatalog();
+  clearTimeout(analyticsSearchTimer);
+  if (!searchInput.value.trim()) lastAnalyticsSearch = '';
+  analyticsSearchTimer = setTimeout(() => {
+    if (!analytics || catalogPage.hidden || searchPanel.hidden) return;
+    const query = normalizeSearch(searchInput.value.trim());
+    if (!query || query === lastAnalyticsSearch) return;
+    lastAnalyticsSearch = query;
+    const publicTerms = [...categoriesById.values(), ...catalogEntries.flatMap(({ product }) =>
+      [product.name, ...product.variants.map(variant => variant.name)])];
+    const publicTerm = publicTerms.find(term => normalizeSearch(term) === query);
+    analytics.send('search', {
+      search_term: publicTerm || 'otro',
+      results_count: catalogEntries.filter(entry => !entry.card.hidden).length,
+    });
+  }, 450);
+});
 searchInput.addEventListener('keydown', event => {
   if (event.key === 'Escape') dismissSearch();
 });
@@ -2003,7 +2109,6 @@ function navigate({ pointer = false, initial = false } = {}) {
     page.querySelector('h1').textContent = policyTitle;
   }
   page.hidden = false;
-  updateDockVisibility();
   if (category) {
     selectCategory(category);
   }
@@ -2049,6 +2154,33 @@ function navigate({ pointer = false, initial = false } = {}) {
       : metadata[path] || (accountRoute ? metadata['/mi-cuenta'] : null));
   document.title = pageMeta ? pageMeta[0] : (heading?.textContent || 'OHANA') + ' · OHANA';
   metaDescription.content = pageMeta ? pageMeta[1] : metadata['/'][1];
+  if (page !== checkout) {
+    analyticsShipping = '';
+    analyticsPayment = '';
+  }
+  trackCurrentRoute = () => {
+    if (!analytics) return;
+    const accountPath = /^\/mi-cuenta\/pedidos\/.+/.test(path) ? '/mi-cuenta/pedidos/detalle' : path;
+    const locationPath = product?.webSlug ? productPath(product) + '/'
+      : category || staticPages.has(path) || policyTitle || accountRoute ? accountPath : '/404';
+    if (!analytics.page(locationPath)) return;
+    if (category) {
+      const items = [...catalog.children].filter(card => !card.hidden).slice(0, 200)
+        .map((card, index) => {
+          const item = analyticsItem(products.get(card.dataset.product));
+          return item && { ...item, index };
+        }).filter(Boolean);
+      if (items.length) analytics.send('view_item_list', { item_list_id: category, items });
+    }
+    if (product) {
+      const selected = detail.querySelector('.variant-options :checked');
+      const item = analyticsItem(product, product.variants[Number(selected?.value)]);
+      if (item) commerceEvent('view_item', [item]);
+    }
+    if (page === checkout && demoCart.size) commerceEvent('begin_checkout', analyticsCart());
+  };
+  trackCurrentRoute();
+  updateDockVisibility();
   const menuPath = category || product ? '/productos' : path;
   for (const link of menuLinks) {
     if (link.dataset.route === menuPath) link.setAttribute('aria-current', 'page');
@@ -2068,6 +2200,12 @@ function navigate({ pointer = false, initial = false } = {}) {
 
 document.addEventListener('click', event => {
   const link = event.target.closest('a[data-route]');
+  if (analytics && !event.defaultPrevented && event.button === 0 && link?.dataset.route.startsWith('/producto/') && (catalog.contains(link) || detail.contains(link))) {
+    const key = link.dataset.route.slice('/producto/'.length);
+    const product = products.get(productRoutes.get(key) || key);
+    const item = product && analyticsItem(product);
+    if (item) analytics.send('select_item', { item_list_id: catalog.contains(link) ? selectedCategory : 'relacionados', items: [item] });
+  }
   if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   goTo(link.dataset.route, event.detail > 0);
@@ -2134,6 +2272,22 @@ if (commercial) {
     }
   });
 }
+try {
+  analytics = globalThis.ohanaInitAnalytics?.(() => {
+    analyticsShipping = '';
+    analyticsPayment = '';
+    trackCurrentRoute();
+    dockWasVisible = false;
+    trackCartDock();
+  });
+  dockWasVisible = false;
+} catch { /* Analytics never gates shopping. */ }
+document.addEventListener('click', event => {
+  if (!analytics || event.defaultPrevented) return;
+  const hostname = event.target.closest('a[href]')?.hostname;
+  if (['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(hostname)) analytics.send('click_whatsapp');
+  if (['instagram.com', 'www.instagram.com'].includes(hostname)) analytics.send('click_instagram');
+});
 navigate({ initial: true });
 if (globalThis.ohanaCommercialFlow) openCommercialCode(globalThis.ohanaCommercialFlow);
 

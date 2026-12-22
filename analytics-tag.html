@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Medición de OHANA</title>
+<script>
+if (location.origin === 'https://ohananatural.com' && window.parent !== window) {
+  const id = 'G-JFD9G4M6ZN';
+  let started = false;
+  window.dataLayer = [];
+  function gtag() { window.dataLayer.push(arguments); }
+  window.ohanaDisableAnalytics = () => { window['ga-disable-' + id] = true; };
+  window.ohanaAnalyticsEvent = (name, fields) => {
+    if (!started) {
+      started = true;
+      gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+      gtag('js', new Date());
+      gtag('config', id, {
+        send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+        page_location: fields.page_location, page_referrer: '', page_title: 'OHANA', ignore_referrer: true,
+      });
+      const script = document.createElement('script');
+      script.async = true;
+      script.referrerPolicy = 'no-referrer';
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+      document.head.append(script);
+    }
+    gtag('event', name, { ...fields, send_to: id, page_title: 'OHANA' });
+  };
+}
+</script>
+</head>
+<body></body>
+</html>

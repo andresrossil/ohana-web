@@ -59,4 +59,10 @@ globalThis.ohanaDevelopmentCatalog = { ...data, images, production: true };
 const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=order-pdf-1');
 globalThis.ohanaCommercialAuth = commercialAccount;
 globalThis.ohanaCommercialFlow = commercialFlow;
-await import('./product-account.js?v=indexing-1');
+if (location.origin === 'https://ohananatural.com') {
+  try {
+    const { initAnalytics } = await import('./analytics.js?v=1');
+    globalThis.ohanaInitAnalytics = initAnalytics;
+  } catch { /* Analytics is optional for the store. */ }
+}
+await import('./product-account.js?v=analytics-1');
