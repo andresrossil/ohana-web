@@ -89,8 +89,7 @@ const identity = {
 
 const template = withFavicons(original)
    .replace('<base href="/">', siteBase)
-  .replace(/(data-route="[^"]+" href=")\//g, '$1')
-  .replace('Todos los derechos reservados.</p>', 'Todos los derechos reservados. · <span class="pages-demo-label">Versión de demostración</span></p>');
+  .replace(/(data-route="[^"]+" href=")\//g, '$1');
 
 function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
@@ -220,7 +219,7 @@ const developmentStore = template
   .replace('<head>', '<head>\n  <meta name="referrer" content="no-referrer">')
   .replace('</head>', '  <meta name="ohana-embedded-preview" content="true">\n</head>')
   .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js?v=domain-1"></script>')
-  .replace('Versión de demostración</span>', 'Tienda de prueba · ohana-dev</span>');
+  .replace('Todos los derechos reservados.</p>', 'Todos los derechos reservados. · <span class="pages-demo-label">Tienda de prueba · ohana-dev</span></p>');
 await writeFile(join(testStore, 'index.html'), developmentStore);
 await copyFile(new URL('tienda-dev.js', project), join(output, 'tienda-dev.js'));
 for (const file of ['commercial-auth.js', 'supabase-dev.js', 'product-dev.js']) await copyFile(new URL(file, project), join(output, file));
