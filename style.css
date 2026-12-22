@@ -349,7 +349,6 @@ main[hidden] { display: none; }
 .essence-home { border-top: 1px solid var(--line); padding-block: clamp(1.5rem, 4.5vw, 3.5rem); }
 .essence-editorial figure { min-width: 0; margin: 0; }
 .essence-editorial img { display: block; width: 100%; height: auto; }
-.essence-home img { aspect-ratio: 4 / 3; object-fit: cover; object-position: center 45%; }
 .essence-copy h1, .essence-copy h2 { margin: 0 0 .75rem; font-size: clamp(1.8rem, 3.1vw, 3rem); }
 .essence-copy p { max-width: 43ch; margin-bottom: .85rem; }
 .essence-story { padding-block: 0; }
