@@ -51,11 +51,13 @@ async function productPhoto(product, { origin, company, apikey }) {
     });
     if ([400, 403, 404].includes(response.status)) continue;
     if (!response.ok) throw new Error('No se pudo consultar una fotografía comercial: ' + response.status);
-    const format = imageFormats.get(response.headers.get('content-type')?.split(';')[0]);
-    if (!format || Number(response.headers.get('content-length')) > maxImageBytes) continue;
+    const contentType = response.headers.get('content-type')?.split(';')[0];
+    if (!imageFormats.has(contentType) || Number(response.headers.get('content-length')) > maxImageBytes) continue;
     const bytes = Buffer.from(await response.arrayBuffer());
-    const [ext, valid] = format;
-    if (bytes.length && bytes.length <= maxImageBytes && valid(bytes)) return { ext, bytes };
+    if (!bytes.length || bytes.length > maxImageBytes) continue;
+    // Some commercial files were uploaded with a MIME type that differs from their format.
+    const format = [...imageFormats.values()].find(([, matches]) => matches(bytes));
+    if (format) return { ext: format[0], bytes };
   }
   return null;
 }
