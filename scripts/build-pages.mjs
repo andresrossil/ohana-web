@@ -106,7 +106,7 @@ const storefrontStartup = `<style>
 </script>`;
 const storefrontModule = `<script type="module">
   try {
-    await import('./catalog-commercial.js?v=fase-2');
+    await import('./catalog-commercial.js?v=cuenta-movil-1');
     document.documentElement.removeAttribute('data-storefront-startup');
   } catch {
     const startup = document.querySelector('#storefront-startup');
@@ -114,7 +114,39 @@ const storefrontModule = `<script type="module">
   }
 </script>`;
 
+// Production shares the storefront template with the test store, but never renders its example forms.
+const commercialMetadata = {
+  ...metadata,
+  '/checkout': ['Finalizar pedido · OHANA', 'Revisa tu carrito y los datos de entrega.'],
+  '/pedido-demo': ['Confirmación de pedido · OHANA', 'Consulta el resumen de tu pedido.'],
+  '/mi-cuenta': ['Mi cuenta · OHANA', 'Consulta las opciones de acceso a tu cuenta.'],
+  '/mi-cuenta/direcciones': ['Mis direcciones · OHANA', 'Consulta y administra tus direcciones de entrega.'],
+  '/mi-cuenta/pedidos': ['Mis pedidos · OHANA', 'Consulta el historial y seguimiento de tus pedidos.'],
+  '/mi-cuenta/datos-personales': ['Mis datos personales · OHANA', 'Administra tus datos personales en OHANA.'],
+  '/mi-cuenta/seguridad': ['Seguridad · OHANA', 'Administra la seguridad de tu cuenta.'],
+};
+
 const commercialStore = template
+  .replace('style.css?v=fase-2', 'style.css?v=cuenta-movil-1')
+  .replace(/(<script type="application\/json" id="route-metadata">)[\s\S]*?(<\/script>)/,
+    (_, start, end) => start + JSON.stringify(commercialMetadata) + end)
+  .replace(/^[ \t]*<button [^\n]*data-auth-open="register"[^\n]*\n/gm, '')
+  .replace(/<details class="demo-access">[\s\S]*?<\/details>/, '')
+  .replace(/<form [^>]*data-auth-view="(?:register|whatsapp)"[^>]*>[\s\S]*?<\/form>/g, '')
+  .replace('<p class="order-note">Demostración<span id="checkout-guest-note"> · Puedes comprar como invitado</span></p>',
+    '<p class="order-note" id="checkout-guest-note">Puedes comprar como invitado</p>')
+  .replace('Gracias por tu pedido de prueba', 'Gracias por tu pedido')
+  .replace('Demostración. No se generó ningún pedido real.', '')
+  .replace('Referencia ficticia', 'Referencia')
+  .replace('Envío de demostración', 'Envío')
+  .replace('<p class="account-note">Pedido de demostración.</p>', '')
+  .replace('Código de prueba<input name="verificationCode"', 'Código de verificación<input name="verificationCode"')
+  .replace('id="auth-secret-1" type="password" name="password" autocomplete="new-password"', 'id="auth-secret-1" type="password" name="password" autocomplete="current-password"')
+  .replace('<p class="account-status" id="auth-status" role="status" aria-atomic="true"></p>', `<p class="account-status" id="auth-status" role="status" aria-atomic="true"></p>
+      <nav class="auth-policies" aria-label="Políticas de OHANA">
+        <a data-route="/terminos-y-condiciones" href="terminos-y-condiciones">Términos y condiciones</a>
+        <a data-route="/politica-de-privacidad" href="politica-de-privacidad">Política de privacidad</a>
+      </nav>`)
   .replace('</head>', storefrontStartup + '\n</head>')
   .replace('<main id="contenido">', '<p id="storefront-startup" class="shell" role="status" hidden>Cargando…</p>\n  <main id="contenido">')
   .replace(/(<section class="shell category-section"[^>]*)(>)/, '$1 hidden$2')
@@ -197,7 +229,7 @@ for (const product of products) {
   addPublicPage(path, [title, summary]);
   await writePage('/producto/' + product.id, pageHtml(title, summary, canonicalUrl(path)));
 }
-for (const [path, [title, description]] of Object.entries(metadata)) {
+for (const [path, [title, description]] of Object.entries(commercialMetadata)) {
   if (!indexablePages.has(path) && !path.startsWith('/productos/')) {
     const shippingAlias = ['/envios-y-entregas', '/cambios-y-devoluciones'].includes(path);
     await writePage(path, pageHtml(title, description, shippingAlias ? canonicalUrl('/envios-y-devoluciones') : undefined));

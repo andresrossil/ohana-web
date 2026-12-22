@@ -65,4 +65,4 @@ if (location.origin === 'https://ohananatural.com') {
     globalThis.ohanaInitAnalytics = initAnalytics;
   } catch { /* Analytics is optional for the store. */ }
 }
-await import('./product-account.js?v=fase-2');
+await import('./product-account.js?v=cuenta-movil-1');

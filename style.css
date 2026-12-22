@@ -455,12 +455,17 @@ main[hidden] { display: none; }
 .header-tools .account-menu :is(a, button) { display: block; width: 100%; height: auto; padding: .45rem .65rem; color: inherit; text-align: left; text-decoration: none; font: inherit; font-size: .86rem; cursor: pointer; }
 .header-tools .account-menu :is(a, button):hover { background: var(--photo); color: var(--terracotta); }
 body:has(.auth-dialog[open]) { overflow: hidden; }
-.auth-dialog { width: min(calc(100% - 2rem), 28rem); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line); background: var(--cream); color: var(--ink); }
+.auth-dialog { width: min(calc(100% - 2rem), 28rem); max-width: none; max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; overflow: hidden; border: 1px solid var(--line); background: var(--cream); color: var(--ink); }
+.auth-dialog[open] { position: fixed; inset: 0; display: flex; flex-direction: column; }
 .auth-dialog::backdrop { background: rgb(50 38 30 / 34%); }
-.auth-header { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .65rem 1rem; }
+.auth-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: .7rem; padding: .65rem 1rem; }
 .auth-header h2 { font-size: clamp(1.45rem, 3vw, 1.8rem); }
 .auth-header .cart-close { flex: none; }
-.auth-body { padding: .75rem 1rem 1rem; }
+.auth-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem 1rem; }
+.auth-policies { display: flex; flex-wrap: wrap; gap: .35rem .8rem; margin-top: .75rem; font-size: .8rem; }
+@media (max-width: 700px) {
+  .auth-dialog .account-form :is(input, select, textarea) { font-size: 1rem; }
+}
 .auth-links { display: flex; flex-wrap: wrap; gap: .2rem .75rem; margin-top: .4rem; }
 .account-phone, .account-password { display: flex; align-items: stretch; border: 1px solid var(--line); }
 .account-phone > span { display: grid; place-items: center; padding-inline: .55rem; border-right: 1px solid var(--line); color: var(--muted); }

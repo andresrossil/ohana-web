@@ -283,7 +283,7 @@ function showProduct(product) {
     const variant = product.variants[currentVariant()];
     detail.querySelector('.detail-price').textContent = variant.price === null ? 'Precio por confirmar' : currency.format(variant.price);
     if (!developmentCatalog) detail.querySelector('[data-ingredients]').textContent = variant.ingredients || pending;
-    detail.querySelector('.detail-availability').textContent = variant.availability || (variant.available === false ? 'Agotado' : variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible en demostración');
+    detail.querySelector('.detail-availability').textContent = variant.availability || (variant.available === false ? 'Agotado' : variant.price === null ? 'Disponibilidad por confirmar' : 'Disponible');
     addButton.disabled = variant.price === null || variant.available === false;
   }
   options.addEventListener('change', updateVariant);
@@ -843,23 +843,13 @@ async function confirmCommercialOrder(fields) {
 }
 
 if (commercial) {
-  checkoutNotice.textContent = 'La confirmación de pedidos se habilitará al finalizar las pruebas.';
+  checkoutNotice.textContent = 'Por el momento, la confirmación de pedidos en línea no está disponible.';
   confirmButton.after(checkoutNotice);
   syncCommercialConfirm();
   void commercial.checkoutEnabled().then(enabled => {
     orderConfirmationEnabled = enabled === true;
     if (orderConfirmationEnabled) {
       checkoutNotice.textContent = '';
-      const guestNote = document.querySelector('#checkout-guest-note');
-      if (guestNote?.previousSibling?.nodeType === Node.TEXT_NODE) {
-        guestNote.previousSibling.textContent = '';
-        guestNote.textContent = 'Puedes comprar como invitado';
-      }
-      const demoLabel = document.querySelector('.pages-demo-label');
-      if (demoLabel?.previousSibling?.nodeType === Node.TEXT_NODE) {
-        demoLabel.previousSibling.textContent = demoLabel.previousSibling.textContent.replace(/\s*·\s*$/, '');
-      }
-      if (demoLabel) demoLabel.hidden = true;
     }
     syncCommercialConfirm();
   }).catch(() => {});
@@ -1299,6 +1289,8 @@ function clearAuthForms() {
 }
 
 function showAuthView(view, message = '') {
+  if (!authViews.some(form => form.dataset.authView === view)) return;
+  authDialog.querySelector('.auth-body').scrollTop = 0;
   clearAuthForms();
   if (view !== 'verify') pendingIdentity = null;
   for (const section of authViews) section.hidden = section.dataset.authView !== view;
@@ -1394,9 +1386,6 @@ for (const form of authViews) {
           await commercial.login(email, fields.password.value);
           await refreshCommercial();
           authDialog.close();
-        } else if (step === 'register') {
-          await commercial.signup(email, fields.password.value, fields.fullName.value.trim(), localPhone(fields.phone));
-          openCommercialCode('confirm', email, 'Introduce el código de confirmación del correo de OHANA.');
         } else if (step === 'recover') {
           await commercial.recover(email);
           openCommercialCode('recovery', email, 'Si el correo está registrado, recibirás un código.');
@@ -1962,7 +1951,7 @@ compactCheckout.addEventListener('change', updateCheckoutSummaryMode);
 updateCheckoutSummaryMode();
 resetDemoCustomers();
 
-document.querySelector('#reset-demo').addEventListener('click', () => {
+document.querySelector('#reset-demo')?.addEventListener('click', () => {
   setDemoSession(null, '');
   resetDemoCustomers();
   checkoutDrafts.clear();
@@ -2255,7 +2244,6 @@ async function commercialAction(action) {
 }
 if (commercial) {
   profileForm.elements.email.readOnly = true;
-  document.querySelector('#reset-demo').closest('details').hidden = true;
   window.addEventListener('ohana-auth-return', event => {
     const { message, recovery } = event.detail;
     if (message) notifySession('Mi cuenta', message);
