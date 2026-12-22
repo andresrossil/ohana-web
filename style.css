@@ -597,8 +597,6 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .site-footer-legal { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .28rem 1rem; padding-block: .6rem; padding-right: 3rem; }
 .site-footer-legal nav { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
 .site-footer-legal :is(a, p) { font-size: .76rem; color: #ead9c9; }
-#terms-returns:not([hidden]) { margin-top: 1rem; }
-#terms-returns h2 { font-size: 1.25rem; margin-bottom: .35rem; }
 
 :root { --cart-dock-width: clamp(225px, 18vw, 265px); }
 .store-content { min-width: 0; overflow-anchor: none; }
@@ -804,3 +802,12 @@ body:has(.cart-panel[open]) .whatsapp { visibility: hidden; }
   .cart-quantity { grid-template-columns: 2.4rem 1.6rem 2.4rem; }
   .cart-quantity button { min-width: 2.4rem; }
 }
+
+.legal-page { max-width: 48rem; min-height: 50vh; padding-block: clamp(2.2rem, 5vw, 4.5rem); }
+.legal-page .legal-kicker { color: var(--terracotta); font-size: .8rem; font-weight: 600; letter-spacing: .15em; }
+.legal-page h1 { max-width: none; margin: .35rem 0 .65rem; font-size: clamp(2.1rem, 5vw, 3.65rem); }
+.legal-page .legal-updated { color: var(--muted); font-size: .9rem; margin: 0 0 1.65rem; }
+.legal-page article { font-size: 1.03rem; line-height: 1.68; }
+.legal-page article h2 { font-size: clamp(1.34rem, 3vw, 1.72rem); margin: 1.55rem 0 .45rem; }
+.legal-page article p { margin: 0 0 .65rem; }
+.legal-page article a { color: var(--terracotta); overflow-wrap: anywhere; text-underline-offset: .15em; }
