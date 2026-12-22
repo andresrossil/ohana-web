@@ -106,7 +106,7 @@ const storefrontStartup = `<style>
 </script>`;
 const storefrontModule = `<script type="module">
   try {
-    await import('./catalog-commercial.js?v=cuenta-movil-1');
+    await import('./catalog-commercial.js?v=registro-real-1');
     document.documentElement.removeAttribute('data-storefront-startup');
   } catch {
     const startup = document.querySelector('#storefront-startup');
@@ -126,13 +126,23 @@ const commercialMetadata = {
   '/mi-cuenta/seguridad': ['Seguridad · OHANA', 'Administra la seguridad de tu cuenta.'],
 };
 
-const commercialStore = template
+const publicRegistration = process.env.OHANA_PUBLIC_REGISTRATION === 'true';
+const accountTemplate = publicRegistration
+  ? template
+      .replace('<p class="account-note">En esta prueba, los datos se usan solo durante la interacción y se descartan al salir del formulario.</p>', '')
+      .replace('<button type="button" class="order-primary" data-account-action="register">Crear cuenta</button>', `<button type="button" class="order-primary" data-account-action="register">Crear cuenta</button>
+        <button type="button" class="order-link" id="auth-confirm-existing">Ya tengo un código de confirmación</button>`)
+      .replace('>Crear una cuenta</button>', '>Crear cuenta</button>')
+  : template
+      .replace(/^[ \t]*<button [^\n]*data-auth-(?:open|next)="register"[^\n]*\n/gm, '')
+      .replace(/<form [^>]*data-auth-view="register"[^>]*>[\s\S]*?<\/form>/, '');
+
+const commercialStore = accountTemplate
   .replace('style.css?v=fase-2', 'style.css?v=cuenta-movil-1')
   .replace(/(<script type="application\/json" id="route-metadata">)[\s\S]*?(<\/script>)/,
     (_, start, end) => start + JSON.stringify(commercialMetadata) + end)
-  .replace(/^[ \t]*<button [^\n]*data-auth-open="register"[^\n]*\n/gm, '')
   .replace(/<details class="demo-access">[\s\S]*?<\/details>/, '')
-  .replace(/<form [^>]*data-auth-view="(?:register|whatsapp)"[^>]*>[\s\S]*?<\/form>/g, '')
+  .replace(/<form [^>]*data-auth-view="whatsapp"[^>]*>[\s\S]*?<\/form>/, '')
   .replace('<p class="order-note">Demostración<span id="checkout-guest-note"> · Puedes comprar como invitado</span></p>',
     '<p class="order-note" id="checkout-guest-note">Puedes comprar como invitado</p>')
   .replace('Gracias por tu pedido de prueba', 'Gracias por tu pedido')
