@@ -230,7 +230,10 @@ body:has(.cart-panel[open]) { overflow: hidden; }
 .categories button:hover { text-decoration-color: currentColor; }
 .catalog-search { margin-block: 1rem .3rem; max-width: 36rem; }
 .search-label { display: block; font-size: .85rem; margin-bottom: .35rem; }
-.catalog-search-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; border: 1px solid var(--line); align-items: stretch; }
+.catalog-search-controls { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--line); align-items: stretch; }
+.catalog-search-controls #catalog-query { padding-inline-end: 2.8rem; }
+#search-clear:not([hidden]) { position: absolute; inset-block: 0; inset-inline-end: 0; display: grid; place-items: center; width: 2.65rem; }
+#search-clear:focus-visible { outline-offset: -3px; }
 .catalog-search input { min-width: 0; min-height: 2.75rem; padding: .5rem .65rem; border: 0; background: var(--cream); color: var(--ink); font: inherit; font-size: .88rem; }
 .catalog-search input::-webkit-search-cancel-button { appearance: none; }
 .catalog-search button { padding: 0 .6rem; color: var(--terracotta); font-size: .84rem; }
