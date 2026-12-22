@@ -1,3 +1,5 @@
+import { origin as contactOrigin } from './catalog-commercial-config.mjs';
+
 let analytics;
 let trackCurrentRoute = () => {};
 const catalog = document.querySelector('.products');
@@ -983,7 +985,7 @@ function filterCatalog() {
     if (!entry.card.hidden) visible++;
   }
   emptyCatalog.hidden = visible > 0;
-  searchClear.disabled = !searchInput.value;
+  searchClear.hidden = !searchInput.value;
 }
 
 function dismissSearch() {
@@ -1029,10 +1031,9 @@ searchInput.addEventListener('keydown', event => {
 });
 searchClear.addEventListener('click', () => {
   searchInput.value = '';
-  filterCatalog();
+  searchInput.dispatchEvent(new Event('input', { bubbles: true }));
   searchInput.focus();
 });
-document.querySelector('#search-close').addEventListener('click', dismissSearch);
 function selectCategory(category) {
   selectedCategory = category;
   for (const option of categoryButtons) {
@@ -2192,7 +2193,7 @@ function navigate({ pointer = false, initial = false } = {}) {
     else link.removeAttribute('aria-current');
   }
   document.querySelector('.skip').href = '#' + page.id;
-  window.scrollTo(0, 0);
+  if (!initial) window.scrollTo(0, 0);
   if (category && !searchPanel.hidden) searchInput.focus({ preventScroll: true });
   else if (heading) {
     if (heading.matches('#essence-title, #catalog-title')) {
@@ -2300,30 +2301,45 @@ const contactForm = document.querySelector('.contact-form');
 const contactSend = contactForm.querySelector('#contact-send');
 const contactStatus = contactForm.querySelector('.contact-status');
 
-function simulateContactSubmission() {
-  contactStatus.textContent = '';
+contactForm.addEventListener('input', event => {
+  event.target.setCustomValidity('');
+  if (!contactSend.disabled) contactStatus.textContent = '';
+});
+contactForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (contactSend.disabled) return;
   for (const name of ['fullName', 'subject', 'message']) {
-    const field = contactForm.elements[name];
+    const field = contactForm.elements.namedItem(name);
     field.setCustomValidity(field.value.trim() ? '' : 'Completa este campo.');
   }
   if (!contactForm.reportValidity()) return;
-  contactForm.reset();
-  contactStatus.textContent = 'Envío simulado. No se envió ningún mensaje ni se guardaron tus datos.';
-}
 
-contactForm.addEventListener('input', event => {
-  event.target.setCustomValidity('');
-  contactStatus.textContent = '';
-});
-contactForm.addEventListener('submit', event => {
-  event.preventDefault();
-  simulateContactSubmission();
-});
-contactSend.addEventListener('click', simulateContactSubmission);
-contactForm.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || event.target.tagName !== 'INPUT') return;
-  event.preventDefault();
-  simulateContactSubmission();
+  const data = Object.fromEntries(new FormData(contactForm));
+  contactSend.disabled = true;
+  contactForm.setAttribute('aria-busy', 'true');
+  contactStatus.textContent = 'Enviando mensaje…';
+  try {
+    const response = await fetch(contactOrigin + '/functions/v1/web-contact', {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (response.status === 429) {
+      contactStatus.textContent = 'Espera unos minutos antes de volver a enviar el mensaje.';
+    } else if (response.status === 400) {
+      contactStatus.textContent = 'Revisa los campos del formulario y vuelve a intentarlo.';
+    } else if (response.ok && (await response.json()).ok === true) {
+      contactForm.reset();
+      contactStatus.textContent = 'Tu mensaje se envió correctamente. Gracias por escribirnos.';
+    } else {
+      throw new Error('No se pudo enviar');
+    }
+  } catch {
+    contactStatus.textContent = 'No pudimos confirmar el envío. Puedes escribirnos a contacto@ohananatural.com.';
+  } finally {
+    contactSend.disabled = false;
+    contactForm.removeAttribute('aria-busy');
+  }
 });
 
 function initQuickPurchase() {
