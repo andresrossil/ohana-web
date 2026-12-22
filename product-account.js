@@ -297,7 +297,6 @@ function showProduct(product) {
 
   const related = [...products.values()].filter((item) => item.slug !== product.slug && item.photo);
   for (const item of related.slice(0, 3)) detail.querySelector('.detail-related').append(relatedCard(item));
-  document.title = product.name + ' · OHANA';
   detail.querySelector('h1').focus();
   window.scrollTo(0, 0);
 }
@@ -2027,7 +2026,9 @@ function navigate({ pointer = false, initial = false } = {}) {
   if (page === checkout) renderCheckout();
   if (accountRoute) renderAccountRoute(path);
   const heading = page.querySelector('h1');
-  const pageMeta = metadata[path] || (accountRoute ? metadata['/mi-cuenta'] : null);
+  const pageMeta = product
+    ? [product.seo_title || product.name + ' · OHANA', product.seo_description ?? product.summary ?? '']
+    : metadata[path] || (accountRoute ? metadata['/mi-cuenta'] : null);
   document.title = pageMeta ? pageMeta[0] : (heading?.textContent || 'OHANA') + ' · OHANA';
   metaDescription.content = pageMeta ? pageMeta[1] : metadata['/'][1];
   const menuPath = category || product ? '/productos' : path;

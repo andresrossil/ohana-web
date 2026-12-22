@@ -64,7 +64,7 @@ const commercialStore = template
   .replace('Simular recuperación','Enviar código')
   .replace('Simular cambio','Guardar nueva contraseña')
   .replace('El cambio de prueba no altera las credenciales de acceso.','Usa tu nueva contraseña la próxima vez que inicies sesión.')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=unit-price-sort-1"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=product-seo-1"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 for (const [path, [title, description]] of Object.entries(metadata)) {
@@ -90,10 +90,11 @@ for (const product of products) {
     throw new Error('Ruta comercial inválida en el catálogo.');
   }
   const address = 'https://ohananatural.com/producto/' + product.slug + '/';
-  const summary = product.summary || product.description || product.name;
+  const title = product.seo_title || product.name + ' · OHANA';
+  const summary = product.seo_description ?? product.summary ?? '';
   const html = commercialStore
-    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(product.name + ' · OHANA') + '</title>')
-    .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(summary.slice(0, 180)) + '">')
+    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + '</title>')
+    .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(summary) + '">')
     .replace('<meta name="robots" content="noindex">', '<link rel="canonical" href="' + address + '">');
   const folder = join(output, 'producto', product.slug);
   await mkdir(folder, { recursive: true });
