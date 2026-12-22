@@ -1657,7 +1657,8 @@ const staticPages = new Map([
 ]);
 const missingPage = document.querySelector('#missing-page');
 const policyPage = document.querySelector('#policy-page');
-const policyTitles = new Map([["/envios-y-entregas","Envíos y entregas"],["/cambios-y-devoluciones","Cambios y devoluciones"],["/politica-de-privacidad","Política de privacidad"],["/terminos-y-condiciones","Términos y condiciones"]]);
+const policyAliases = new Map([['/envios-y-entregas', '/envios-y-devoluciones'], ['/cambios-y-devoluciones', '/envios-y-devoluciones']]);
+const policyArticles = new Map([...policyPage.querySelectorAll('[data-policy]')].map(article => [article.dataset.policy, article]));
 const routePages = [...staticPages.values(), catalogPage, detail, accountPanel, policyPage, missingPage];
 const embeddedPreview = document.querySelector('meta[name=ohana-embedded-preview]') !== null;
 const metadata = JSON.parse(document.querySelector('#route-metadata').textContent);
@@ -2105,11 +2106,12 @@ function navigate({ pointer = false, initial = false } = {}) {
   if (product) page = detail;
   if (accountRoute) page = accountPanel;
   if ((developmentCatalog?.production || commercial) && ((path === '/pedido-demo' && !hasConfirmation) || (path === '/checkout' && !commercial))) page = catalogPage;
-  const policyTitle = policyTitles.get(path);
-  if (policyTitle) {
-    policyPage.querySelector('#terms-returns').hidden = path !== '/terminos-y-condiciones';
+  const policyPath = policyAliases.get(path) || path;
+  const policyArticle = policyArticles.get(policyPath);
+  if (policyArticle) {
     page = policyPage;
-    page.querySelector('h1').textContent = policyTitle;
+    for (const article of policyArticles.values()) article.hidden = article !== policyArticle;
+    page.querySelector('h1').textContent = metadata[policyPath][0].replace(/ · OHANA$/, '');
   }
   page.hidden = false;
   if (category) {
@@ -2127,7 +2129,7 @@ function navigate({ pointer = false, initial = false } = {}) {
     && (path.startsWith('/producto/') || path.startsWith('/productos/'));
   if (!embeddedPreview && developmentCatalog?.production && !catalogUnavailable) {
     const publicPath = product?.webSlug ? productPath(product)
-      : category || ['/', '/nuestra-esencia', '/contacto'].includes(path) ? path : '';
+      : policyArticle ? policyPath : category || ['/', '/nuestra-esencia', '/contacto'].includes(path) ? path : '';
     const canonical = document.querySelector('link[rel=canonical]');
     const robots = document.querySelector('meta[name=robots]');
     const fallback = document.querySelector('meta[name=ohana-fallback]');
@@ -2165,7 +2167,7 @@ function navigate({ pointer = false, initial = false } = {}) {
     if (!analytics) return;
     const accountPath = /^\/mi-cuenta\/pedidos\/.+/.test(path) ? '/mi-cuenta/pedidos/detalle' : path;
     const locationPath = product?.webSlug ? productPath(product) + '/'
-      : category || staticPages.has(path) || policyTitle || accountRoute ? accountPath : '/404';
+      : category || staticPages.has(path) || policyArticle || accountRoute ? accountPath : '/404';
     const trackableTitle = product || category || (!accountRoute && page !== missingPage)
       ? document.title
       : accountRoute ? 'Mi cuenta · OHANA' : 'Página no encontrada · OHANA';
