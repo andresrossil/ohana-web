@@ -106,7 +106,7 @@ const storefrontStartup = `<style>
 </script>`;
 const storefrontModule = `<script type="module">
   try {
-    await import('./catalog-commercial.js?v=contacto-carga-1');
+    await import('./catalog-commercial.js?v=fase-2');
     document.documentElement.removeAttribute('data-storefront-startup');
   } catch {
     const startup = document.querySelector('#storefront-startup');
@@ -144,7 +144,7 @@ const commercialStore = template
   .replace(/<script src="product\.js[^"]*" defer><\/script>/, storefrontModule);
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
-const indexablePages = new Map(['/','/productos','/nuestra-esencia','/contacto']
+const indexablePages = new Map(['/','/productos','/nuestra-esencia','/contacto','/politica-de-privacidad','/terminos-y-condiciones','/envios-y-devoluciones']
   .map(path => [path, metadata[path]]));
 const canonicalUrl = path => 'https://ohananatural.com' + (path === '/' ? path : path + '/');
 
@@ -199,7 +199,8 @@ for (const product of products) {
 }
 for (const [path, [title, description]] of Object.entries(metadata)) {
   if (!indexablePages.has(path) && !path.startsWith('/productos/')) {
-    await writePage(path, pageHtml(title, description));
+    const shippingAlias = ['/envios-y-entregas', '/cambios-y-devoluciones'].includes(path);
+    await writePage(path, pageHtml(title, description, shippingAlias ? canonicalUrl('/envios-y-devoluciones') : undefined));
   }
 }
 for (const [path, [title, description]] of indexablePages) {
@@ -218,7 +219,7 @@ await mkdir(testStore, { recursive: true });
 const developmentStore = template
   .replace('<head>', '<head>\n  <meta name="referrer" content="no-referrer">')
   .replace('</head>', '  <meta name="ohana-embedded-preview" content="true">\n</head>')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js?v=domain-1"></script>')
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js?v=fase-2"></script>')
   .replace('Todos los derechos reservados.</p>', 'Todos los derechos reservados. · <span class="pages-demo-label">Tienda de prueba · ohana-dev</span></p>');
 await writeFile(join(testStore, 'index.html'), developmentStore);
 await copyFile(new URL('tienda-dev.js', project), join(output, 'tienda-dev.js'));
