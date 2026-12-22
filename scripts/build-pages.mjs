@@ -64,53 +64,78 @@ const commercialStore = template
   .replace('Simular recuperación','Enviar código')
   .replace('Simular cambio','Guardar nueva contraseña')
   .replace('El cambio de prueba no altera las credenciales de acceso.','Usa tu nueva contraseña la próxima vez que inicies sesión.')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=product-seo-1"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=indexing-1"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
-for (const [path, [title, description]] of Object.entries(metadata)) {
+const indexablePages = new Map(['/','/productos','/nuestra-esencia','/contacto']
+  .map(path => [path, metadata[path]]));
+const canonicalUrl = path => 'https://ohananatural.com' + (path === '/' ? path : path + '/');
+
+function pageHtml(title, description, canonical, indexable = false) {
+  const indexingTags = (indexable ? '' : '<meta name="robots" content="noindex">')
+    + (canonical ? '<link rel="canonical" href="' + canonical + '">' : '');
+  return commercialStore
+    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + '</title>')
+    .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(description) + '">')
+    .replace('<meta name="robots" content="noindex">', indexingTags);
+}
+
+async function writePage(path, html) {
   if (!/^\/(?:[\w-]+(?:\/[\w-]+)*)?$/.test(path)) throw new Error('Ruta inválida: ' + path);
   const folder = join(output, path.slice(1));
   await mkdir(folder, { recursive: true });
-  const html = commercialStore
-    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + '</title>')
-    .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(description) + '">');
   await writeFile(join(folder, 'index.html'), html);
 }
+
 await copyFile(new URL('catalog-commercial-config.mjs', project), join(output, 'catalog-commercial-config.mjs'));
 const catalogResponse = await fetch(origin + '/rest/v1/rpc/web_catalog_v1', {
   method: 'POST', headers: { apikey, 'Content-Type': 'application/json' },
   body: JSON.stringify({ p_company: company }), signal: AbortSignal.timeout(15000), redirect: 'error',
 });
 if (!catalogResponse.ok) throw new Error('No fue posible generar las páginas del catálogo.');
-const { products } = await catalogResponse.json();
-if (!Array.isArray(products)) throw new Error('El catálogo no devolvió una lista de productos.');
-const sitemap = [];
+const { products, categories } = await catalogResponse.json();
+if (!Array.isArray(products) || !Array.isArray(categories)) throw new Error('El catálogo no devolvió productos y categorías.');
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function addPublicPage(path, details) {
+  if (indexablePages.has(path)) throw new Error('Ruta comercial duplicada: ' + path);
+  indexablePages.set(path, details);
+}
+
+for (const category of categories) {
+  if (!slugPattern.test(category.slug || '')) throw new Error('Ruta de categoría inválida.');
+  const path = '/productos/' + category.slug;
+  addPublicPage(path, [
+    category.name + ' · OHANA',
+    category.description?.trim() || metadata[path]?.[1] || 'Explora ' + category.name + ' en OHANA.',
+  ]);
+}
 for (const product of products) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(product.slug || '') || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(product.id || '')) {
+  if (!slugPattern.test(product.slug || '') || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(product.id || '')) {
     throw new Error('Ruta comercial inválida en el catálogo.');
   }
-  const address = 'https://ohananatural.com/producto/' + product.slug + '/';
+  const path = '/producto/' + product.slug;
   const title = product.seo_title || product.name + ' · OHANA';
   const summary = product.seo_description ?? product.summary ?? '';
-  const html = commercialStore
-    .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + '</title>')
-    .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(summary) + '">')
-    .replace('<meta name="robots" content="noindex">', '<link rel="canonical" href="' + address + '">');
-  const folder = join(output, 'producto', product.slug);
-  await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, 'index.html'), html);
-  const legacy = join(output, 'producto', product.id);
-  await mkdir(legacy, { recursive: true });
-  await writeFile(join(legacy, 'index.html'), html.replace('</head>', '<meta name="robots" content="noindex"></head>'));
-  sitemap.push('<url><loc>' + address + '</loc></url>');
+  addPublicPage(path, [title, summary]);
+  await writePage('/producto/' + product.id, pageHtml(title, summary, canonicalUrl(path)));
 }
+for (const [path, [title, description]] of Object.entries(metadata)) {
+  if (!indexablePages.has(path) && !path.startsWith('/productos/')) {
+    await writePage(path, pageHtml(title, description));
+  }
+}
+for (const [path, [title, description]] of indexablePages) {
+  await writePage(path, pageHtml(title, description, canonicalUrl(path), true));
+}
+const sitemap = Array.from(indexablePages.keys(), path => '<url><loc>' + canonicalUrl(path) + '</loc></url>');
 await writeFile(join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nSitemap: https://ohananatural.com/sitemap.xml\n');
 
 const testStore = join(output, 'tienda-dev');
 await mkdir(testStore, { recursive: true });
 const developmentStore = template
-  .replace('<head>', '<head>\n  <meta name="referrer" content="no-referrer">\n  <meta name="robots" content="noindex, nofollow">')
+  .replace('<head>', '<head>\n  <meta name="referrer" content="no-referrer">')
   .replace('</head>', '  <meta name="ohana-embedded-preview" content="true">\n</head>')
   .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="tienda-dev.js?v=domain-1"></script>')
   .replace('Versión de demostración</span>', 'Tienda de prueba · ohana-dev</span>');
@@ -122,6 +147,6 @@ await mkdir(developmentCatalog, { recursive: true });
 await copyFile(new URL('catalog-dev.html', project), join(developmentCatalog, 'index.html'));
 await copyFile(new URL('catalog-dev.js', project), join(output, 'catalog-dev.js'));
 for (const file of ['cuenta-integrada.js', 'product-account.js']) await copyFile(new URL(file, project), join(output, file));
-await writeFile(join(output, '404.html'), commercialStore);
+await writeFile(join(output, '404.html'), commercialStore.replace('<head>', '<head><meta name="ohana-fallback" content="true">'));
 await writeFile(join(output, '.nojekyll'), '');
 console.log(output);

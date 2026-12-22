@@ -2012,23 +2012,41 @@ function navigate({ pointer = false, initial = false } = {}) {
     if (!embeddedPreview && developmentCatalog?.production && product.webSlug) {
       const preferred = routeHref(productPath(product));
       if (location.pathname !== preferred) history.replaceState(history.state, '', preferred + location.search + location.hash);
-      let canonical = document.querySelector('link[rel=canonical]');
-      if (!canonical) {
-        canonical = document.createElement('link');
-        canonical.rel = 'canonical';
-        document.head.append(canonical);
-      }
-      canonical.href = 'https://ohananatural.com' + productPath(product) + '/';
     }
-  } else {
-    document.querySelector('link[rel=canonical]')?.remove();
+  }
+
+  const catalogUnavailable = initial && developmentCatalog?.failed
+    && (path.startsWith('/producto/') || path.startsWith('/productos/'));
+  if (!embeddedPreview && developmentCatalog?.production && !catalogUnavailable) {
+    const publicPath = product?.webSlug ? productPath(product)
+      : category || ['/', '/nuestra-esencia', '/contacto'].includes(path) ? path : '';
+    const canonical = document.querySelector('link[rel=canonical]');
+    const robots = document.querySelector('meta[name=robots]');
+    const fallback = document.querySelector('meta[name=ohana-fallback]');
+    if (publicPath && (!initial || !fallback)) {
+      const link = canonical || document.createElement('link');
+      link.rel = 'canonical';
+      link.href = 'https://ohananatural.com' + (publicPath === '/' ? publicPath : publicPath + '/');
+      if (!canonical) document.head.append(link);
+      if (!(initial && routeKey && path !== publicPath)) robots?.remove();
+    } else {
+      canonical?.remove();
+      const directive = robots || document.createElement('meta');
+      directive.name = 'robots';
+      directive.content = 'noindex';
+      if (!robots) document.head.append(directive);
+    }
   }
   if (page === checkout) renderCheckout();
   if (accountRoute) renderAccountRoute(path);
   const heading = page.querySelector('h1');
   const pageMeta = product
     ? [product.seo_title || product.name + ' · OHANA', product.seo_description ?? product.summary ?? '']
-    : metadata[path] || (accountRoute ? metadata['/mi-cuenta'] : null);
+    : (category && category !== 'todos' && categoriesById.has(category)
+      ? [categoriesById.get(category) + ' · OHANA',
+        developmentCatalog?.categories.find(item => item.slug === category)?.description?.trim()
+          || metadata[path]?.[1] || 'Explora ' + categoriesById.get(category) + ' en OHANA.']
+      : metadata[path] || (accountRoute ? metadata['/mi-cuenta'] : null));
   document.title = pageMeta ? pageMeta[0] : (heading?.textContent || 'OHANA') + ' · OHANA';
   metaDescription.content = pageMeta ? pageMeta[1] : metadata['/'][1];
   const menuPath = category || product ? '/productos' : path;
