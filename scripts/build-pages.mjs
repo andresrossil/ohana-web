@@ -44,7 +44,50 @@ function stripPngMetadata(png) {
   throw new Error('PNG incompleto');
 }
 
-const template = original
+const officialSite = 'https://ohananatural.com/';
+const faviconSizes = [48, 96, 192];
+const faviconLinks = faviconSizes.map(size =>
+  '  <link rel="icon" type="image/png" sizes="' + size + 'x' + size + '" href="' + officialSite + 'favicon-' + size + '.png">'
+).join('\n');
+function withFavicons(html) {
+  return html.replace('</head>', faviconLinks + '\n</head>');
+}
+for (const size of faviconSizes) {
+  const filename = 'favicon-' + size + '.png';
+  const png = await readFile(new URL(filename, project));
+  if (png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size) {
+    throw new Error('Dimensiones incorrectas: ' + filename);
+  }
+  await writeFile(join(output, filename), stripPngMetadata(png));
+}
+const organizationId = officialSite + '#organization';
+const identity = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': organizationId,
+      name: 'OHANA',
+      url: officialSite,
+      logo: {
+        '@type': 'ImageObject',
+        url: officialSite + 'assets/ohana-logo-transparent.png',
+        width: 776,
+        height: 192,
+      },
+      sameAs: ['https://www.instagram.com/ohana.guate/'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': officialSite + '#website',
+      name: 'OHANA',
+      url: officialSite,
+      publisher: { '@id': organizationId },
+    },
+  ],
+};
+
+const template = withFavicons(original)
    .replace('<base href="/">', siteBase)
   .replace(/(data-route="[^"]+" href=")\//g, '$1')
   .replace('Todos los derechos reservados.</p>', 'Todos los derechos reservados. · <span class="pages-demo-label">Versión de demostración</span></p>');
@@ -127,7 +170,9 @@ for (const [path, [title, description]] of Object.entries(metadata)) {
   }
 }
 for (const [path, [title, description]] of indexablePages) {
-  await writePage(path, pageHtml(title, description, canonicalUrl(path), true));
+  const html = pageHtml(title, description, canonicalUrl(path), true);
+  const structuredData = '<script type="application/ld+json">' + JSON.stringify(identity) + '</script>';
+  await writePage(path, path === '/' ? html.replace('</head>', structuredData + '\n</head>') : html);
 }
 const sitemap = Array.from(indexablePages.keys(), path => '<url><loc>' + canonicalUrl(path) + '</loc></url>');
 await writeFile(join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
@@ -147,9 +192,10 @@ await copyFile(new URL('tienda-dev.js', project), join(output, 'tienda-dev.js'))
 for (const file of ['commercial-auth.js', 'supabase-dev.js', 'product-dev.js']) await copyFile(new URL(file, project), join(output, file));
 const developmentCatalog = join(output, 'catalogo-dev');
 await mkdir(developmentCatalog, { recursive: true });
-await copyFile(new URL('catalog-dev.html', project), join(developmentCatalog, 'index.html'));
+await writeFile(join(developmentCatalog, 'index.html'), withFavicons(await readFile(new URL('catalog-dev.html', project), 'utf8')));
 await copyFile(new URL('catalog-dev.js', project), join(output, 'catalog-dev.js'));
-for (const file of ['cuenta-integrada.js', 'product-account.js', 'analytics.js', 'analytics-tag.html']) await copyFile(new URL(file, project), join(output, file));
+for (const file of ['cuenta-integrada.js', 'product-account.js', 'analytics.js']) await copyFile(new URL(file, project), join(output, file));
+await writeFile(join(output, 'analytics-tag.html'), withFavicons(await readFile(new URL('analytics-tag.html', project), 'utf8')));
 await writeFile(join(output, '404.html'), commercialStore.replace('<head>', '<head><meta name="ohana-fallback" content="true">'));
 await writeFile(join(output, '.nojekyll'), '');
 console.log(output);
