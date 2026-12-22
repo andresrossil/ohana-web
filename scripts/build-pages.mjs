@@ -122,6 +122,8 @@ const commercialStore = template
   .replace(/(<ul class="category-grid">)[\s\S]*?(<\/ul>)/, '$1$2')
   .replace(/^[ \t]*<button type="button" data-category-filter="(?!todos")[^\n]+\n/gm, '')
   .replace(/(<div class="products product-grid">)[\s\S]*?(\n      <\/div>)/, '$1$2')
+  .replace(' aria-describedby="contact-demo"', '')
+  .replace('        <p id="contact-demo">Formulario de demostración. No se envían mensajes reales.</p>\n', '')
   .replace('type="button" class="order-primary" id="contact-send"', 'type="submit" class="order-primary" id="contact-send"')
   .replace('<p class="contact-status"', '<div hidden><label>Sitio web<input name="website" tabindex="-1" autocomplete="off"></label></div><p class="contact-status"')
   .replace('name="fullName" required', 'name="fullName" autocomplete="name" maxlength="120" required')
