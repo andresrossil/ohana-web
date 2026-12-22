@@ -2,6 +2,7 @@ import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { origin, company, apikey } from '../catalog-commercial-config.mjs';
+import { writeMerchantFeed } from './merchant-feed.mjs';
 
 const project = new URL('../', import.meta.url);
 const base = '/ohana-web/';
@@ -64,7 +65,7 @@ const commercialStore = template
   .replace('Simular recuperación','Enviar código')
   .replace('Simular cambio','Guardar nueva contraseña')
   .replace('El cambio de prueba no altera las credenciales de acceso.','Usa tu nueva contraseña la próxima vez que inicies sesión.')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=analytics-3"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=merchant-1"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 const indexablePages = new Map(['/','/productos','/nuestra-esencia','/contacto']
@@ -131,6 +132,8 @@ for (const [path, [title, description]] of indexablePages) {
 const sitemap = Array.from(indexablePages.keys(), path => '<url><loc>' + canonicalUrl(path) + '</loc></url>');
 await writeFile(join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nSitemap: https://ohananatural.com/sitemap.xml\n');
+
+await writeMerchantFeed(output, products, categories, { origin, company, apikey });
 
 const testStore = join(output, 'tienda-dev');
 await mkdir(testStore, { recursive: true });

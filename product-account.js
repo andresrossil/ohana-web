@@ -244,8 +244,10 @@ function showProduct(product) {
   const options = form.querySelector('.variant-options');
   const presentations = [...product.variants.entries()]
     .sort(([, a], [, b]) => comparePresentations(a, b));
-  const [selectedIndex] = presentations.find(([, variant]) =>
-    Number.isFinite(variant.price) && variant.available !== false) || presentations[0];
+  const requestedVariant = developmentCatalog?.production ? new URLSearchParams(location.search).get('variant') : null;
+  const [selectedIndex] = (requestedVariant && presentations.find(([, variant]) => variant.id === requestedVariant))
+    || presentations.find(([, variant]) => Number.isFinite(variant.price) && variant.available !== false)
+    || presentations[0];
   for (const [index, variant] of presentations) {
     const label = document.createElement('label');
     const radio = document.createElement('input');
