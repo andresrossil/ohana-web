@@ -641,7 +641,7 @@ function filterCatalog() {
     if (!entry.card.hidden) visible++;
   }
   emptyCatalog.hidden = visible > 0;
-  searchClear.disabled = !searchInput.value;
+  searchClear.hidden = !searchInput.value;
 }
 
 function dismissSearch() {
@@ -671,7 +671,6 @@ searchClear.addEventListener('click', () => {
   filterCatalog();
   searchInput.focus();
 });
-document.querySelector('#search-close').addEventListener('click', dismissSearch);
 function selectCategory(category) {
   selectedCategory = category;
   for (const option of categoryButtons) {
