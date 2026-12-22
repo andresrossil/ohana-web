@@ -748,3 +748,59 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .contact-links .contact-social { display: inline-flex; align-items: center; gap: .55rem; min-height: 1.7rem; color: var(--terracotta); text-decoration: none; }
 .contact-links .contact-social:hover { text-decoration: underline; text-underline-offset: .16em; }
 .contact-social svg { flex: none; width: 1.2rem; height: 1.2rem; }
+
+/* Visual hierarchy for storefront controls and the shared footer. */
+.header-tools > button, .header-tools #account-toggle {
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: .3rem;
+}
+.header-tools > button { width: 2.75rem; }
+.header-tools #account-toggle:has(.header-identity[hidden]) { width: 2.75rem; justify-content: center; }
+.header-tools > button > svg, .header-tools .account-guest-icon,
+.header-tools .account-guest-icon svg { width: 1.8rem; height: 1.8rem; }
+.cart-badge { top: 0; right: -.05rem; min-width: 1.3rem; font-size: .76rem; line-height: 1.3rem; }
+.cart-dock .cart-line h3, .cart-panel .cart-line h3 { font-size: 1.12rem; overflow-wrap: anywhere; }
+.cart-line-info p, .cart-line-total { font-size: .95rem; }
+.cart-dock-top p { font-size: .94rem; }
+.cart-dock-top strong, .cart-summary .cart-subtotal strong { font-size: 1.22rem; color: var(--terracotta); }
+.cart-quantity { grid-template-columns: 2.75rem minmax(1.65rem, auto) 2.75rem; font-size: 1rem; }
+.cart-quantity button, .cart-remove { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.25rem; }
+.cart-remove svg { width: 1.3rem; height: 1.3rem; }
+.cart-dock-toggle, .has-collapsed-cart .cart-dock-toggle { width: 2.35rem; min-height: 2.35rem; }
+.cart-dock-toggle svg { width: 1.2rem; height: 1.2rem; }
+.catalog-toolbar { gap: clamp(.55rem, 1.8vw, 1rem); margin-block: 1.15rem 1.45rem; }
+.catalog-toolbar .categories { display: flex; gap: .35rem clamp(.8rem, 2.6vw, 1.7rem); font-size: .98rem; }
+.catalog-toolbar .categories button { min-height: 2.75rem; padding: .35rem .15rem; }
+.catalog-sort, .catalog-sort button { font-size: .94rem; }
+.catalog-sort { gap: .45rem .7rem; }
+.catalog-sort-options { gap: .45rem; }
+.catalog-sort button { min-height: 2.75rem; padding: .35rem .65rem; }
+.whatsapp { width: 3.75rem; height: 3.75rem; background: var(--terracotta); color: #fffaf2; border-color: var(--terracotta); }
+.whatsapp:hover { background: var(--ink); color: #fffaf2; border-color: var(--ink); }
+.whatsapp svg { width: 1.875rem; height: 1.875rem; }
+.has-cart-dock .whatsapp { right: calc(var(--cart-dock-width) + 1.1rem); }
+.has-collapsed-cart .whatsapp { right: 3.75rem; }
+body:has(.cart-panel[open]) .whatsapp { visibility: hidden; }
+.site-footer-grid { grid-template-columns: 1.2fr .8fr 1.15fr .85fr; gap: 1.5rem clamp(1rem, 3vw, 2.75rem); padding-block: 2.2rem 1.75rem; }
+.site-footer-grid > div { min-width: 0; }
+.site-footer h2 { font-size: 1.24rem; margin-bottom: .65rem; }
+.site-footer ul { gap: .4rem; }
+.site-footer a, .site-footer p, .site-footer li { font-size: .96rem; overflow-wrap: anywhere; }
+.site-footer-brand img { display: block; width: min(100%, 9rem); height: auto; filter: brightness(0) invert(1); margin-bottom: .62rem; }
+.site-footer-brand p { margin: 0 0 .28rem; }
+.site-footer-social { display: inline-flex; gap: .5rem; min-height: 1.7rem; align-items: center; }
+.site-footer-social svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.site-footer-legal { justify-content: center; align-items: center; gap: .55rem 1rem; padding: .95rem 0 1.2rem; text-align: center; }
+.site-footer-legal nav { justify-content: center; }
+.site-footer-legal p { flex-basis: 100%; order: 1; margin: 0; }
+.site-footer-legal :is(a, p, button) { font-size: .87rem; }
+@media (max-width: 720px) {
+  .site-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 1.6rem 1.3rem; }
+  .site-footer-legal { padding-inline: .75rem; padding-bottom: 2rem; }
+}
+@media (max-width: 320px) {
+  .header-tools > button, .header-tools #account-toggle:has(.header-identity[hidden]) { min-width: 2.35rem; width: 2.35rem; }
+  .cart-quantity { grid-template-columns: 2.4rem 1.6rem 2.4rem; }
+  .cart-quantity button { min-width: 2.4rem; }
+}
