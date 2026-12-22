@@ -64,7 +64,7 @@ const commercialStore = template
   .replace('Simular recuperación','Enviar código')
   .replace('Simular cambio','Guardar nueva contraseña')
   .replace('El cambio de prueba no altera las credenciales de acceso.','Usa tu nueva contraseña la próxima vez que inicies sesión.')
-  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=analytics-1"></script>');
+  .replace(/<script src="product\.js[^"]*" defer><\/script>/, '<script type="module" src="catalog-commercial.js?v=analytics-2"></script>');
 await copyFile(new URL('catalog-commercial.js', project), join(output, 'catalog-commercial.js'));
 
 const indexablePages = new Map(['/','/productos','/nuestra-esencia','/contacto']

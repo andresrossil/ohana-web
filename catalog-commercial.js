@@ -61,8 +61,8 @@ globalThis.ohanaCommercialAuth = commercialAccount;
 globalThis.ohanaCommercialFlow = commercialFlow;
 if (location.origin === 'https://ohananatural.com') {
   try {
-    const { initAnalytics } = await import('./analytics.js?v=1');
+    const { initAnalytics } = await import('./analytics.js?v=2');
     globalThis.ohanaInitAnalytics = initAnalytics;
   } catch { /* Analytics is optional for the store. */ }
 }
-await import('./product-account.js?v=analytics-1');
+await import('./product-account.js?v=analytics-2');

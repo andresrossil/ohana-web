@@ -2163,7 +2163,10 @@ function navigate({ pointer = false, initial = false } = {}) {
     const accountPath = /^\/mi-cuenta\/pedidos\/.+/.test(path) ? '/mi-cuenta/pedidos/detalle' : path;
     const locationPath = product?.webSlug ? productPath(product) + '/'
       : category || staticPages.has(path) || policyTitle || accountRoute ? accountPath : '/404';
-    if (!analytics.page(locationPath)) return;
+    const trackableTitle = product || category || (!accountRoute && page !== missingPage)
+      ? document.title
+      : accountRoute ? 'Mi cuenta · OHANA' : 'Página no encontrada · OHANA';
+    if (!analytics.page(locationPath, trackableTitle)) return;
     if (category) {
       const items = [...catalog.children].filter(card => !card.hidden).slice(0, 200)
         .map((card, index) => {
