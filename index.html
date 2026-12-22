@@ -9,7 +9,7 @@
   <title>OHANA · Cosmética natural y bienestar</title>
   <meta name="description" content="Conoce la cosmética natural de OHANA y explora sus categorías de cuidado personal.">
   <base href="/">
-  <link rel="stylesheet" href="style.css?v=nuestra-filosofia">
+  <link rel="stylesheet" href="style.css?v=contacto-carga-1">
 </head>
 <body id="inicio">
   <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -74,8 +74,7 @@
         <label class="search-label" for="catalog-query">Buscar productos</label>
         <div class="catalog-search-controls">
           <input id="catalog-query" type="search" placeholder="Nombre, categoría o presentación" autocomplete="off">
-          <button type="button" id="search-clear">Limpiar</button>
-          <button type="button" id="search-close" aria-label="Cerrar búsqueda">×</button>
+          <button type="button" id="search-clear" aria-label="Limpiar búsqueda" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         </div>
       </div>
       <div class="catalog-toolbar">
@@ -157,6 +156,7 @@
         <div class="contact-links">
           <a class="contact-social" href="https://wa.me/50254532326" aria-label="WhatsApp +502 5453 2326"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.8 9.8 0 0 0-8.5 14.7L2 22l5.4-1.4A9.8 9.8 0 1 0 12 2Zm0 17.9a8 8 0 0 1-4.2-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.1 8.1 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.1-.3.2-.5.1a6.5 6.5 0 0 1-3-2.6c-.2-.3.2-.4.6-1 .1-.2.1-.3 0-.5l-.8-1.8c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.3-.3.3-.8.8-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.6 2.4 3.8 3.4 1.4.6 2 .7 2.7.6.4-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg><span>+502 5453 2326</span></a>
           <a class="contact-social" href="https://www.instagram.com/ohana.guate/" aria-label="Instagram @ohana.guate"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg><span>@ohana.guate</span></a>
+          <a class="contact-social" href="mailto:contacto@ohananatural.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>contacto@ohananatural.com</span></a>
         </div>
       </section>
       <form class="contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-demo" autocomplete="off">
@@ -501,7 +501,6 @@
       <p class="cart-subtotal"><span>Subtotal</span><strong id="cart-total" aria-live="polite">Q0.00</strong></p>
       <p>El costo de envío se calculará más adelante.</p>
       <button type="button" class="cart-checkout" disabled>Finalizar pedido</button>
-      <button type="button" class="order-secondary" data-cart-close>Continuar comprando</button>
     </div>
   </dialog>
   <template id="cart-line-template">
@@ -726,7 +725,7 @@
   ]
 }
   </script>
-  <script src="product.js?v=checkout-perfil" defer></script>
+  <script src="product.js?v=contacto-carga-1" defer></script>
 </body>
 </html>
 
