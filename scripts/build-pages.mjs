@@ -45,6 +45,7 @@ function stripPngMetadata(png) {
 }
 
 const officialSite = 'https://ohananatural.com/';
+const brandName = 'OHANA Natural';
 const faviconSizes = [48, 96, 192];
 const faviconLinks = faviconSizes.map(size =>
   '  <link rel="icon" type="image/png" sizes="' + size + 'x' + size + '" href="' + officialSite + 'favicon-' + size + '.png">'
@@ -67,20 +68,34 @@ const identity = {
     {
       '@type': 'Organization',
       '@id': organizationId,
-      name: 'OHANA',
+      name: brandName,
+      alternateName: 'OHANA',
       url: officialSite,
       logo: {
         '@type': 'ImageObject',
         url: officialSite + 'assets/ohana-logo-transparent.png',
+        contentUrl: officialSite + 'assets/ohana-logo-transparent.png',
         width: 776,
         height: 192,
+      },
+      email: 'contacto@ohananatural.com',
+      telephone: '+50254532326',
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer service',
+        email: 'contacto@ohananatural.com',
+        telephone: '+50254532326',
+        url: officialSite + 'contacto/',
+        areaServed: 'GT',
+        availableLanguage: 'es',
       },
       sameAs: ['https://www.instagram.com/ohana.guate/'],
     },
     {
       '@type': 'WebSite',
       '@id': officialSite + '#website',
-      name: 'OHANA',
+      name: brandName,
+      alternateName: 'OHANA',
       url: officialSite,
       publisher: { '@id': organizationId },
     },
@@ -127,6 +142,7 @@ const commercialMetadata = {
 };
 
 const commercialStore = template
+  .replace('</head>', '<meta property="og:site_name" content="' + brandName + '">\n</head>')
   .replace('style.css?v=fase-2', 'style.css?v=cuenta-movil-1')
   .replace(/(<script type="application\/json" id="route-metadata">)[\s\S]*?(<\/script>)/,
     (_, start, end) => start + JSON.stringify(commercialMetadata) + end)
