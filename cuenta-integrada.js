@@ -32,9 +32,15 @@ async function profile() {
 export const commercialAccount = {
   observe: callback => db.auth.onAuthStateChange(callback),
   login: (email, password) => check(db.auth.signInWithPassword({ email, password })),
-  signup: (email, password, fullName, phone) => check(db.auth.signUp({
-    email, password, options: { emailRedirectTo: home + '?flow=confirm', data: { full_name: fullName, whatsapp: phone } },
-  })),
+  async signup(email, password, fullName, phone) {
+    const result = await check(db.auth.signUp({
+      email, password, options: { emailRedirectTo: home + '?flow=confirm', data: { full_name: fullName, whatsapp: phone } },
+    }));
+    if (result.session) {
+      await check(db.auth.signOut({ scope: 'local' }));
+      throw Error('email_confirmation_required');
+    }
+  },
   recover: email => check(db.auth.resetPasswordForEmail(email, { redirectTo: home + '?flow=recovery' })),
   async verify(email, token, recovery) {
     const result = await check(db.auth.verifyOtp({ email, token, type: recovery ? 'recovery' : 'email' }));

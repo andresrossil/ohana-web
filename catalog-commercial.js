@@ -56,7 +56,7 @@ const paths = new Set([
 ].filter(Boolean));
 const images = new Map(await Promise.all([...paths].map(async path => [path, await photo(path, '')])));
 globalThis.ohanaDevelopmentCatalog = { ...data, images, production: true };
-const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=order-pdf-1');
+const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=registro-real-1');
 globalThis.ohanaCommercialAuth = commercialAccount;
 globalThis.ohanaCommercialFlow = commercialFlow;
 if (location.origin === 'https://ohananatural.com') {
@@ -65,4 +65,4 @@ if (location.origin === 'https://ohananatural.com') {
     globalThis.ohanaInitAnalytics = initAnalytics;
   } catch { /* Analytics is optional for the store. */ }
 }
-await import('./product-account.js?v=cuenta-movil-1');
+await import('./product-account.js?v=registro-real-1');

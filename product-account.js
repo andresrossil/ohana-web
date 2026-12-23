@@ -1167,6 +1167,15 @@ function showAccountView(view, message = '') {
   if (view === 'security') renderSecurity();
   accountHeading.textContent = accountTitles[view];
   accountStatus.textContent = message;
+  if (commercial && view === 'overview' && signedInCustomer?.enrollment === 'review') {
+    const link = document.createElement('a');
+    link.href = 'https://wa.me/50254532326';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'text-link';
+    link.textContent = 'Contactar a OHANA por WhatsApp';
+    accountStatus.replaceChildren('Tu correo está confirmado. Para vincular tu ficha, comunícate con OHANA desde el número registrado en tus compras. ', link);
+  }
   if (!accountPanel.hidden) accountHeading.focus({ preventScroll: true });
 }
 
@@ -1317,6 +1326,10 @@ function showAuthView(view, message = '') {
   if (authDialog.open) authTitle.focus();
 }
 
+authDialog.querySelector('#auth-confirm-existing')?.addEventListener('click', event => {
+  if (commercial) openCommercialCode('confirm', event.currentTarget.form.elements.email.value.trim());
+});
+
 function openAuth(view, trigger) {
   closeAccountMenu();
   authReturn = accountMenu.contains(trigger) ? accountToggle : trigger;
@@ -1375,7 +1388,10 @@ for (const form of authViews) {
   action.addEventListener('click', async () => {
     const fields = form.elements;
     if (commercial) {
-      if (fields.phone) localPhone(fields.phone);
+      const phone = fields.phone ? localPhone(fields.phone) : '';
+      const fullName = fields.fullName?.value.trim();
+      if (fields.fullName) fields.fullName.setCustomValidity(fullName.length < 2 ? 'Escribe tu nombre completo.' : '');
+      if (fields.password && form.dataset.authView === 'register') fields.password.setCustomValidity(fields.password.value.length < 8 ? 'Usa al menos 8 caracteres.' : '');
       updatePasswordFeedback(form);
       if (!form.reportValidity()) return;
       action.disabled = true;
@@ -1386,6 +1402,9 @@ for (const form of authViews) {
           await commercial.login(email, fields.password.value);
           await refreshCommercial();
           authDialog.close();
+        } else if (step === 'register') {
+          await commercial.signup(email, fields.password.value, fullName, phone);
+          openCommercialCode('confirm', email, 'Si el correo puede registrarse, recibirás un código de confirmación.');
         } else if (step === 'recover') {
           await commercial.recover(email);
           openCommercialCode('recovery', email, 'Si el correo está registrado, recibirás un código.');
@@ -2017,7 +2036,7 @@ for (const form of [accountPasswordForm, accountVerificationForm]) {
 document.querySelector('#account-password-save').addEventListener('click', async () => {
   if (!demoSignedIn) return;
   const { newPassword, confirmPassword } = accountPasswordForm.elements;
-  newPassword.setCustomValidity(newPassword.value.trim().length < 8 ? 'Usa al menos 8 caracteres de prueba.' : '');
+  newPassword.setCustomValidity(newPassword.value.trim().length < 8 ? 'Usa al menos 8 caracteres.' : '');
   confirmPassword.setCustomValidity(newPassword.value === confirmPassword.value ? '' : 'Las contraseñas deben coincidir.');
   if (!accountPasswordForm.reportValidity()) return;
   if (commercial) {
