@@ -154,7 +154,7 @@ const accountTemplate = publicRegistration
 
 const commercialStore = accountTemplate
   .replace('</head>', '<meta property="og:site_name" content="' + brandName + '">\n</head>')
-  .replace('style.css?v=fase-2', 'style.css?v=botones-cuenta-1')
+  .replace('style.css?v=fase-2', 'style.css?v=consentimiento-1')
   .replace(/(<script type="application\/json" id="route-metadata">)[\s\S]*?(<\/script>)/,
     (_, start, end) => start + JSON.stringify(commercialMetadata) + end)
   .replace(/<details class="demo-access">[\s\S]*?<\/details>/, '')

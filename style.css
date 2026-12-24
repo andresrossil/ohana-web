@@ -272,8 +272,8 @@ body:has(.cart-panel[open]) { overflow: hidden; }
 .account-methods button[aria-pressed=true] { color: var(--terracotta); text-decoration: underline; text-underline-offset: .25em; }
 .account-form label { display: grid; gap: .2rem; font-size: .87rem; }
 .account-form input:not([type=checkbox]) { min-width: 0; width: 100%; min-height: 2.5rem; border: 1px solid var(--line); background: var(--cream); color: var(--ink); padding: .4rem .55rem; font: inherit; }
-.account-form .account-consent { display: flex; gap: .45rem; align-items: baseline; }
-.account-consent input { accent-color: var(--terracotta); }
+.account-form .account-consent { display: flex; gap: .45rem; align-items: flex-start; text-align: left; line-height: 1.4; }
+.account-consent input { flex: none; margin: .2em 0 0; accent-color: var(--terracotta); }
 .account-form .account-note { margin: 0; }
 #account-back:not([hidden]) { margin-top: .45rem; }
 
@@ -464,6 +464,7 @@ body:has(.auth-dialog[open]) { overflow: hidden; }
 .auth-header .cart-close { flex: none; }
 .auth-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem 1rem; }
 .auth-policies { display: flex; flex-wrap: wrap; gap: .35rem .8rem; margin-top: .75rem; font-size: .8rem; }
+.auth-body:has([data-auth-view="register"]:not([hidden])) .auth-policies { display: none; }
 @media (max-width: 700px) {
   .auth-dialog .account-form :is(input, select, textarea) { font-size: 1rem; }
 }
