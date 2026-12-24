@@ -46,14 +46,15 @@ function stripPngMetadata(png) {
 
 const officialSite = 'https://ohananatural.com/';
 const brandName = 'OHANA Natural';
-const faviconSizes = [48, 96, 192];
+const faviconSizes = [32, 48, 96, 192];
+const touchIconSize = 180;
 const faviconLinks = faviconSizes.map(size =>
   '  <link rel="icon" type="image/png" sizes="' + size + 'x' + size + '" href="' + officialSite + 'favicon-' + size + '.png">'
-).join('\n');
+).concat('  <link rel="apple-touch-icon" sizes="180x180" href="' + officialSite + 'favicon-180.png">').join('\n');
 function withFavicons(html) {
   return html.replace('</head>', faviconLinks + '\n</head>');
 }
-for (const size of faviconSizes) {
+for (const size of [...faviconSizes, touchIconSize]) {
   const filename = 'favicon-' + size + '.png';
   const png = await readFile(new URL(filename, project));
   if (png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size) {
