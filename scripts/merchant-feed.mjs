@@ -57,7 +57,7 @@ async function productPhoto(product, { origin, company, apikey }) {
     if (!bytes.length || bytes.length > maxImageBytes) continue;
     // Some commercial files were uploaded with a MIME type that differs from their format.
     const format = [...imageFormats.values()].find(([, matches]) => matches(bytes));
-    if (format) return { ext: format[0], bytes };
+    if (format) return { ext: format[0], bytes, path };
   }
   return null;
 }
@@ -84,9 +84,20 @@ function identifiers(variant) {
 export async function writeMerchantFeed(output, products, categories, storage) {
   const groups = new Map(categories.map(category => [category.id, category.slug]));
   const items = [];
+  const photos = new Map();
   const usedIds = new Set();
   for (const product of products) {
     if (!uuid.test(product.id) || !slug.test(product.slug)) throw new Error('Ruta comercial inválida para Merchant Center.');
+    const photo = await productPhoto(product, storage);
+    if (!photo) {
+      console.warn('Merchant Center: producto sin foto comercial apta: ' + product.slug);
+      continue;
+    }
+    const directory = join(output, 'merchant-images');
+    const filename = product.id + '.' + photo.ext;
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, filename), photo.bytes);
+    photos.set(product.id, { path: photo.path, url: store + '/merchant-images/' + filename });
     const name = cleanText(product.name);
     const description = cleanText(product.summary) || cleanText(product.description);
     if (!name || !description) {
@@ -97,15 +108,6 @@ export async function writeMerchantFeed(output, products, categories, storage) {
       && cleanText(variant.name) && Number.isFinite(variant.price) && variant.price > 0
       && ['Disponible', 'Agotado', 'Consultar disponibilidad'].includes(variant.availability));
     if (!offers.length) continue;
-    const photo = await productPhoto(product, storage);
-    if (!photo) {
-      console.warn('Merchant Center: producto sin foto comercial apta: ' + product.slug);
-      continue;
-    }
-    const directory = join(output, 'merchant-images');
-    const filename = product.id + '.' + photo.ext;
-    await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, filename), photo.bytes);
 
     const sizes = offers.map(variant => variantSize(cleanText(variant.name)));
     const groupBySize = offers.length > 1 && sizes.every(Boolean) && new Set(sizes).size === offers.length;
@@ -149,4 +151,5 @@ export async function writeMerchantFeed(output, products, categories, storage) {
     '</rss>',
     '',
   ].join('\n'));
+  return photos;
 }

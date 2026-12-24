@@ -94,7 +94,8 @@ function renderDevelopmentCards() {
     const figure = textElement('figure');
     figure.className = 'photo';
     const photos = [...new Set([item.photo_path, ...(item.gallery_paths || [])])]
-      .map(path => developmentImage(path, item.name)).filter(Boolean);
+      .map((path, index) => developmentImage(path, index === 0
+        ? 'Fotografía de ' + item.name : 'Fotografía ' + (index + 1) + ' de ' + item.name)).filter(Boolean);
     figure.append(photos[0] || textElement('figcaption', 'Fotografía no disponible'));
     imageLink.append(figure);
     const info = textElement('div');

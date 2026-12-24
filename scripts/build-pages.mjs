@@ -118,11 +118,11 @@ const storefrontStartup = `<style>
 </style><script>
   const storefrontBase = document.querySelector('meta[name=ohana-site-base]').content.replace(/\\/$/, '');
   const storefrontPath = location.pathname.slice(storefrontBase.length).replace(/\\/+$/, '');
-  if (storefrontPath) document.documentElement.setAttribute('data-storefront-startup', '');
+  if (storefrontPath && !document.querySelector('meta[name=ohana-product-prerender]')) document.documentElement.setAttribute('data-storefront-startup', '');
 </script>`;
 const storefrontModule = `<script type="module">
   try {
-    await import('./catalog-commercial.js?v=registro-real-1');
+    await import('./catalog-commercial.js?v=seo-producto-1');
     document.documentElement.removeAttribute('data-storefront-startup');
   } catch {
     const startup = document.querySelector('#storefront-startup');
@@ -231,6 +231,8 @@ const catalogResponse = await fetch(origin + '/rest/v1/rpc/web_catalog_v1', {
 if (!catalogResponse.ok) throw new Error('No fue posible generar las páginas del catálogo.');
 const { products, categories } = await catalogResponse.json();
 if (!Array.isArray(products) || !Array.isArray(categories)) throw new Error('El catálogo no devolvió productos y categorías.');
+const productPhotos = await writeMerchantFeed(output, products, categories, { origin, company, apikey });
+const productPages = new Map();
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function addPublicPage(path, details) {
@@ -254,6 +256,7 @@ for (const product of products) {
   const title = product.seo_title || product.name + ' · OHANA';
   const summary = product.seo_description ?? product.summary ?? '';
   addPublicPage(path, [title, summary]);
+  productPages.set(path, product);
   await writePage('/producto/' + product.id, pageHtml(title, summary, canonicalUrl(path)));
 }
 for (const [path, [title, description]] of Object.entries(commercialMetadata)) {
@@ -262,8 +265,59 @@ for (const [path, [title, description]] of Object.entries(commercialMetadata)) {
     await writePage(path, pageHtml(title, description, shippingAlias ? canonicalUrl('/envios-y-devoluciones') : undefined));
   }
 }
+
+function productPageHtml(html, product, title, summary, url) {
+  const photo = productPhotos.get(product.id);
+  const name = escapeHtml(product.name);
+  const alt = escapeHtml('Fotografía de ' + product.name);
+  const meta = (property, value) => '<meta property="' + property + '" content="' + escapeHtml(value) + '">';
+  const tags = [
+    '<meta name="ohana-product-prerender" content="true">',
+    meta('og:type', 'product'), meta('og:url', url), meta('og:title', title),
+    meta('og:description', summary),
+    ...(photo ? [meta('og:image', photo.url), meta('og:image:alt', 'Fotografía de ' + product.name)] : []),
+  ];
+  const availability = { Disponible: 'InStock', Agotado: 'OutOfStock' };
+  const offers = product.variants.filter(variant => Number.isFinite(variant.price) && variant.price > 0
+    && Object.hasOwn(availability, variant.availability)).map(variant => ({
+    '@type': 'Offer', url: url + '?variant=' + encodeURIComponent(variant.id),
+    price: variant.price, priceCurrency: 'GTQ',
+    availability: 'https://schema.org/' + availability[variant.availability],
+  }));
+  const schema = {
+    '@context': 'https://schema.org', '@type': 'Product', '@id': url + '#product',
+    name: product.name, url, brand: { '@type': 'Brand', name: brandName },
+    ...(product.description || product.summary ? { description: product.description || product.summary } : {}),
+    ...(photo ? { image: photo.url } : {}),
+    ...(offers.length ? { offers } : {}),
+  };
+  const json = JSON.stringify(schema).replaceAll('<', '\\u003c');
+  tags.push('<script type="application/ld+json">' + json + '</script>');
+  // Render the existing product classes with public catalog data before the storefront activates.
+  const template = html.match(/<template id="product-template">([\s\S]*?)<\/template>/)[1];
+  const fields = [product.description, product.ingredients, product.benefits, product.directions, product.storage, product.delivery];
+  let field = 0;
+  const detail = template.split('<section class="detail-related-section"')[0]
+    .replace(/<form class="detail-form">[\s\S]*?<\/form>/, '')
+    .replace('<h1 tabindex="-1"></h1>', () => '<h1 tabindex="-1">' + name + '</h1>')
+    .replace('<p class="detail-summary"></p>', () => product.summary ? '<p class="detail-summary">' + escapeHtml(product.summary) + '</p>' : '')
+    .replace(/(<details><summary>[^<]*<\/summary><p[^>]*>)[\s\S]*?(<\/p><\/details>)/g, (_, start, end) => {
+      const value = fields[field++]?.trim();
+      return value ? start + escapeHtml(value) + end : '';
+    })
+    .replace(/(<figure class="photo detail-photo">)[\s\S]*?(<\/figure>)/, (full, start, end) => photo
+      ? start + '<img src="' + escapeHtml(photo.url) + '" alt="' + alt + '" data-catalog-photo="' + escapeHtml(photo.path) + '">' + end
+      : full);
+  return html
+    .replace('</head>', () => tags.join('\n') + '\n</head>')
+    .replace('<main id="contenido">', '<main id="contenido" hidden>')
+    .replace('<main class="shell detail" id="product-detail" hidden></main>', () => '<main class="shell detail" id="product-detail">' + detail + '</main>');
+}
+
 for (const [path, [title, description]] of indexablePages) {
-  const html = pageHtml(title, description, canonicalUrl(path), true);
+  const canonical = canonicalUrl(path);
+  let html = pageHtml(title, description, canonical, true);
+  if (productPages.has(path)) html = productPageHtml(html, productPages.get(path), title, description, canonical);
   const structuredData = '<script type="application/ld+json">' + JSON.stringify(identity) + '</script>';
   await writePage(path, path === '/' ? html.replace('</head>', structuredData + '\n</head>') : html);
 }
@@ -271,7 +325,7 @@ const sitemap = Array.from(indexablePages.keys(), path => '<url><loc>' + canonic
 await writeFile(join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + sitemap.join('') + '</urlset>');
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nSitemap: https://ohananatural.com/sitemap.xml\n');
 
-await writeMerchantFeed(output, products, categories, { origin, company, apikey });
+
 
 const testStore = join(output, 'tienda-dev');
 await mkdir(testStore, { recursive: true });

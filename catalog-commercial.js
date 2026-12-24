@@ -54,7 +54,10 @@ const paths = new Set([
   ...data.categories.map(item => item.photo_path),
   ...data.products.flatMap(item => [item.photo_path, ...(item.gallery_paths || [])]),
 ].filter(Boolean));
-const images = new Map(await Promise.all([...paths].map(async path => [path, await photo(path, '')])));
+const initialPhoto = document.querySelector('img[data-catalog-photo]');
+const images = new Map(await Promise.all([...paths].map(async path => [path,
+  path === initialPhoto?.dataset.catalogPhoto ? initialPhoto : await photo(path, ''),
+])));
 globalThis.ohanaDevelopmentCatalog = { ...data, images, production: true };
 const { commercialAccount, commercialFlow } = await import('./cuenta-integrada.js?v=registro-real-1');
 globalThis.ohanaCommercialAuth = commercialAccount;
@@ -65,4 +68,4 @@ if (location.origin === 'https://ohananatural.com') {
     globalThis.ohanaInitAnalytics = initAnalytics;
   } catch { /* Analytics is optional for the store. */ }
 }
-await import('./product-account.js?v=registro-real-1');
+await import('./product-account.js?v=seo-producto-1');
