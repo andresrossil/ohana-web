@@ -1,3 +1,5 @@
+import { attributeModel, attributeRibbon } from './web-attributes.mjs';
+import { catalogAttributeFilters } from './catalog-attribute-filters.mjs';
 import { origin as contactOrigin } from './catalog-commercial-config.mjs';
 
 let analytics;
@@ -215,6 +217,7 @@ function showProduct(product) {
     });
     detail.querySelector('.detail-sections').hidden = sections.every(section => section.hidden);
   }
+  detail.querySelector('.detail-sections').insertAdjacentHTML('beforebegin', attributeRibbon(webAttributes.ribbon(product.id)));
   const photo = detail.querySelector('.detail-photo');
   if (product.photo) {
     const mainPhoto = product.photo.cloneNode();
@@ -943,6 +946,9 @@ const catalogEntries = [...catalog.querySelectorAll('[data-product]')].map(card 
   return { card, product, category, searchable: normalizeSearch(terms.join(' ')) };
 });
 
+const webAttributes = attributeModel(developmentCatalog?.attributes, new Set(catalogEntries.map(entry => entry.product.id)));
+const attributeFilters = catalogAttributeFilters(catalog.closest('#catalogo'), webAttributes, filterCatalog);
+
 const nameOrder = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const compareProductNames = (a, b) => nameOrder.compare(a.product.name, b.product.name);
 const sortComparators = {
@@ -972,10 +978,11 @@ function filterCatalog() {
   for (const entry of catalogEntries) {
     const matchesCategory = selectedCategory === 'todos' || entry.category === selectedCategory;
     const matchesSearch = words.every(word => entry.searchable.includes(word));
-    entry.card.hidden = !(matchesCategory && matchesSearch);
+    entry.card.hidden = !(matchesCategory && matchesSearch && attributeFilters.matches(entry.product.id));
     if (!entry.card.hidden) visible++;
   }
   emptyCatalog.hidden = visible > 0;
+  attributeFilters.showCount(visible);
   searchClear.hidden = !searchInput.value;
 }
 

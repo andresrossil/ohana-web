@@ -1,3 +1,5 @@
+import { buildWebAttributes } from './build-web-attributes.mjs';
+import { attributeModel, attributeRibbon } from '../web-attributes.mjs';
 import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -122,7 +124,7 @@ const storefrontStartup = `<style>
 </script>`;
 const storefrontModule = `<script type="module">
   try {
-    await import('./catalog-commercial.js?v=seo-producto-1');
+    await import('./catalog-commercial.js?v=atributos-web-1');
     document.documentElement.removeAttribute('data-storefront-startup');
   } catch {
     const startup = document.querySelector('#storefront-startup');
@@ -155,7 +157,7 @@ const accountTemplate = publicRegistration
 
 const commercialStore = accountTemplate
   .replace('</head>', '<meta property="og:site_name" content="' + brandName + '">\n</head>')
-  .replace('style.css?v=fase-2', 'style.css?v=consentimiento-1')
+  .replace('style.css?v=fase-2', 'style.css?v=atributos-web-1')
   .replace(/(<script type="application\/json" id="route-metadata">)[\s\S]*?(<\/script>)/,
     (_, start, end) => start + JSON.stringify(commercialMetadata) + end)
   .replace(/<details class="demo-access">[\s\S]*?<\/details>/, '')
@@ -208,8 +210,9 @@ const indexablePages = new Map(['/','/productos','/nuestra-esencia','/contacto',
 const canonicalUrl = path => 'https://ohananatural.com' + (path === '/' ? path : path + '/');
 
 function pageHtml(title, description, canonical, indexable = false) {
+  const attributeTag = attributeSnapshot.asset ? '<meta name="ohana-web-attributes" content="' + attributeSnapshot.asset + '">' : '';
   const indexingTags = (indexable ? '' : '<meta name="robots" content="noindex">')
-    + (canonical ? '<link rel="canonical" href="' + canonical + '">' : '');
+    + (canonical ? '<link rel="canonical" href="' + canonical + '">' : '') + attributeTag;
   return commercialStore
     .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + '</title>')
     .replace(/<meta name="description" content="[^"]*">/, () => '<meta name="description" content="' + escapeHtml(description) + '">')
@@ -224,13 +227,14 @@ async function writePage(path, html) {
 }
 
 await copyFile(new URL('catalog-commercial-config.mjs', project), join(output, 'catalog-commercial-config.mjs'));
-const catalogResponse = await fetch(origin + '/rest/v1/rpc/web_catalog_v1', {
+const [catalogResponse, attributeSnapshot] = await Promise.all([fetch(origin + '/rest/v1/rpc/web_catalog_v1', {
   method: 'POST', headers: { apikey, 'Content-Type': 'application/json' },
   body: JSON.stringify({ p_company: company }), signal: AbortSignal.timeout(15000), redirect: 'error',
-});
+}), buildWebAttributes(output, { origin, company, apikey })]);
 if (!catalogResponse.ok) throw new Error('No fue posible generar las páginas del catálogo.');
 const { products, categories } = await catalogResponse.json();
 if (!Array.isArray(products) || !Array.isArray(categories)) throw new Error('El catálogo no devolvió productos y categorías.');
+const webAttributes = attributeModel(attributeSnapshot.data, new Set(products.map(product => product.id)));
 const productPhotos = await writeMerchantFeed(output, products, categories, { origin, company, apikey });
 const productPages = new Map();
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -298,6 +302,7 @@ function productPageHtml(html, product, title, summary, url) {
   const fields = [product.description, product.ingredients, product.benefits, product.directions, product.storage, product.delivery];
   let field = 0;
   const detail = template.split('<section class="detail-related-section"')[0]
+    .replace('<div class="detail-sections">', () => attributeRibbon(webAttributes.ribbon(product.id)) + '<div class="detail-sections">')
     .replace(/<form class="detail-form">[\s\S]*?<\/form>/, '')
     .replace('<h1 tabindex="-1"></h1>', () => '<h1 tabindex="-1">' + name + '</h1>')
     .replace('<p class="detail-summary"></p>', () => product.summary ? '<p class="detail-summary">' + escapeHtml(product.summary) + '</p>' : '')
@@ -341,7 +346,7 @@ const developmentCatalog = join(output, 'catalogo-dev');
 await mkdir(developmentCatalog, { recursive: true });
 await writeFile(join(developmentCatalog, 'index.html'), withFavicons(await readFile(new URL('catalog-dev.html', project), 'utf8')));
 await copyFile(new URL('catalog-dev.js', project), join(output, 'catalog-dev.js'));
-for (const file of ['cuenta-integrada.js', 'product-account.js', 'analytics.js']) await copyFile(new URL(file, project), join(output, file));
+for (const file of ['cuenta-integrada.js', 'product-account.js', 'analytics.js', 'web-attributes.mjs', 'catalog-attribute-filters.mjs']) await copyFile(new URL(file, project), join(output, file));
 await writeFile(join(output, 'analytics-tag.html'), withFavicons(await readFile(new URL('analytics-tag.html', project), 'utf8')));
 await writeFile(join(output, '404.html'), commercialStore.replace('<head>', '<head><meta name="ohana-fallback" content="true">'));
 await writeFile(join(output, '.nojekyll'), '');
